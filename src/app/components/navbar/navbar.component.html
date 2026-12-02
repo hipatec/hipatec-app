@@ -2,29 +2,30 @@
   <ion-toolbar class="navbar-container">
     
     <ion-buttons slot="start">
-      <ion-button class="logo-button" fill="clear" aria-label="Ir para a home" (click)="goToHome()">
+      <ion-button class="logo-button" fill="clear" [attr.aria-label]="contextoAdmin ? 'Ir para a administração' : 'Ir para a home'" (click)="contextoAdmin ? goToAdmin() : goToHome()">
         <img src="assets/logo_hipatec_roxo.png" alt="Hipatec" class="logo-img">
       </ion-button>
     </ion-buttons>
 
-    <div class="search-box desktop-only">
-      <ion-searchbar placeholder="digite aqui para buscar..." aria-label="Buscar" class="custom-search"></ion-searchbar>
-      <ion-icon name="star-outline" class="star-icon" aria-hidden="true"></ion-icon>
-    </div>
-
     <ion-buttons slot="end" class="nav-actions">
-      <ion-button class="desktop-only" (click)="goToHome()" fill="clear">Home</ion-button>
-      <ion-button class="desktop-only" (click)="aprendizadoPopover.present($event)" fill="clear">Aprendizado</ion-button>
-      <ion-button class="desktop-only" (click)="goToVagas()" fill="clear">Vagas</ion-button>
+      <!-- Administração tem navegação própria: nada da jornada estudante/mentora aparece para ela, nem em /admin. -->
+      <ng-container *ngIf="!contextoAdmin; else navAdmin">
+        <ion-button class="desktop-only" (click)="goToHome()" fill="clear">Home</ion-button>
+        <ion-button class="desktop-only aprendizado-button" aria-haspopup="dialog" (click)="aprendizadoPopover.present($event)" fill="clear">Aprendizado</ion-button>
+        <ion-button class="desktop-only" (click)="goToVagas()" fill="clear">Vagas</ion-button>
+      </ng-container>
+      <ng-template #navAdmin>
+        <ion-button class="desktop-only nav-admin" (click)="goToAdmin()" fill="clear">Administração</ion-button>
+      </ng-template>
 
       <ion-button class="notification-button" fill="clear" aria-label="Notificações" aria-haspopup="dialog" (click)="notificationPopover.present($event); marcarNotificacoesComoLidas()">
         <ion-icon name="notifications-outline" aria-hidden="true"></ion-icon>
         <ion-badge *ngIf="notificacoesNaoLidas > 0" class="notification-badge">{{ notificacoesNaoLidas }}</ion-badge>
       </ion-button>
 
-      <ion-avatar class="user-avatar" (click)="menuPopover.present($event)" (keydown.enter)="menuPopover.present()" (keydown.space)="menuPopover.present()" role="button" tabindex="0" aria-label="Abrir menu do perfil">
-        <app-avatar [src]="profileImage" [nome]="profileName" />
-      </ion-avatar>
+      <button type="button" class="profile-menu-trigger" (click)="menuPopover.present($event)" aria-haspopup="dialog" aria-label="Abrir menu do perfil">
+        <ion-avatar class="user-avatar"><app-avatar [src]="profileImage" [nome]="profileName" /></ion-avatar>
+      </button>
     </ion-buttons>
       
     <ion-popover #notificationPopover class="notificacoes-popover" side="bottom" alignment="end" arrow="true">
@@ -60,24 +61,29 @@
       <ng-template>
         <ion-content>
           <ion-list lines="none">
-            
+            <ng-container *ngIf="!contextoAdmin">
             <ion-item button (click)="goToHome(menuPopover)" class="mobile-item">
               <ion-icon name="home-outline" slot="start"></ion-icon>
               <ion-label>Home</ion-label>
             </ion-item>
 
             <ion-item button (click)="goToMentoria(menuPopover)" class="mobile-item">
-              <ion-icon name="book-outline" slot="start"></ion-icon>
+              <ion-icon name="grid-outline" slot="start"></ion-icon>
               <ion-label>Painel</ion-label>
             </ion-item>
 
-            <ion-item button (click)="goToMeuAprendizado(menuPopover)" class="mobile-item">
+            <ion-item button (click)="goToMeuAprendizado(menuPopover)" [attr.aria-current]="router.url.startsWith('/aprendizado') ? 'page' : null" class="mobile-item">
               <ion-icon name="book-outline" slot="start"></ion-icon>
               <ion-label>Meu aprendizado</ion-label>
             </ion-item>
 
-            <ion-item button (click)="goToGestao(menuPopover)" class="mobile-item" *ngIf="userROLE === 'mentoras'">
-              <ion-icon name="book-outline" slot="start"></ion-icon>
+            <ion-item button (click)="goToExplorar(menuPopover)" [attr.aria-current]="router.url.startsWith('/explorar') ? 'page' : null" class="mobile-item">
+              <ion-icon name="compass-outline" slot="start"></ion-icon>
+              <ion-label>Explorar</ion-label>
+            </ion-item>
+
+            <ion-item button (click)="goToGestao(menuPopover)" [attr.aria-current]="router.url.startsWith('/gestao-mentorias') ? 'page' : null" class="mobile-item" *ngIf="userROLE === 'mentoras'">
+              <ion-icon name="school-outline" slot="start"></ion-icon>
               <ion-label>Gestão de mentorias</ion-label>
             </ion-item>
 
@@ -98,8 +104,9 @@
               <ion-icon name="settings-outline" slot="start"></ion-icon>
               <ion-label>Configurações</ion-label>
             </ion-item>
-            <ion-item button (click)="goToAdmin(menuPopover)" *ngIf="userROLE === 'administradores' || userROLE === 'administrador'">
-              <ion-icon name="settings-outline" slot="start"></ion-icon>
+            </ng-container>
+            <ion-item button (click)="goToAdmin(menuPopover)" *ngIf="contextoAdmin">
+              <ion-icon name="shield-checkmark-outline" slot="start"></ion-icon>
               <ion-label>Administração</ion-label>
             </ion-item>
 
@@ -118,13 +125,31 @@
       <ng-template>
         <ion-content>
           <ion-list lines="none">
-            <ion-item [button]="true" (click)="goToMentoria(aprendizadoPopover)">Painel</ion-item>
-            <ion-item [button]="true" (click)="goToMeuAprendizado(aprendizadoPopover)">Meu aprendizado</ion-item>
-            <ion-item [button]="true" (click)="goToGestao(aprendizadoPopover)" *ngIf="userROLE === 'mentoras'">Gestão de mentorias</ion-item>
+            <ion-item [button]="true" (click)="goToMentoria(aprendizadoPopover)">
+              <ion-icon name="grid-outline" slot="start" aria-hidden="true"></ion-icon>
+              <ion-label>Painel</ion-label>
+            </ion-item>
+            <ion-item [button]="true" (click)="goToMeuAprendizado(aprendizadoPopover)" [attr.aria-current]="router.url.startsWith('/aprendizado') ? 'page' : null">
+              <ion-icon name="book-outline" slot="start" aria-hidden="true"></ion-icon>
+              <ion-label>Meu aprendizado</ion-label>
+            </ion-item>
+            <ion-item [button]="true" (click)="goToExplorar(aprendizadoPopover)" [attr.aria-current]="router.url.startsWith('/explorar') ? 'page' : null">
+              <ion-icon name="compass-outline" slot="start" aria-hidden="true"></ion-icon>
+              <ion-label>Explorar</ion-label>
+            </ion-item>
+            <ion-item [button]="true" (click)="goToGestao(aprendizadoPopover)" [attr.aria-current]="router.url.startsWith('/gestao-mentorias') ? 'page' : null" *ngIf="userROLE === 'mentoras'">
+              <ion-icon name="school-outline" slot="start" aria-hidden="true"></ion-icon>
+              <ion-label>Gestão de mentorias</ion-label>
+            </ion-item>
           </ion-list>
         </ion-content>
       </ng-template>
     </ion-popover>
 
   </ion-toolbar>
-<app-feedback-notice [mensagem]="erroLogout" [erro]="true" /></ion-header>
+
+  <div *ngIf="identidade.erro" class="hipatec-state hipatec-state-error" role="alert">
+    {{ identidade.erro }}
+    <button type="button" data-identity-retry [disabled]="identidade.carregando" (click)="identidade.carregar()">Verificar identidade</button>
+  </div>
+</ion-header>

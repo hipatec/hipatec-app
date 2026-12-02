@@ -1,13 +1,14 @@
+import { origemPublicacao } from '../../services/retorno-social';
+import { ListaPosicaoDirective } from '../../components/content-form-modal/lista-posicao.directive';
+import { OnDestroy } from '@angular/core';
+import { apresentarPost } from '../../services/post-apresentacao';
 import { abrirDenuncia } from '../../components/content-form-modal/report-modal.component';
 import { confirmarAcao } from '../../services/feedback.service';
-import { ModalController as StandaloneModalController } from '@ionic/angular/standalone';
-import { ModalController } from '@ionic/angular';
+import { AlertController, ModalController } from '@ionic/angular/standalone';
 import { alvoInteracao } from '../../services/repost-context';
 import { PostContentComponent } from '../../components/post-content/post-content.component';
-import { AlertController } from '@ionic/angular';
 import { inject } from '@angular/core';
 import { FeedbackService } from '../../services/feedback.service';
-import { FeedbackNoticeComponent } from '../../components/feedback-notice/feedback-notice.component';
 import { HostListener, Component } from '@angular/core';
 import { Router } from '@angular/router';
 import { ActivatedRoute } from '@angular/router';
@@ -25,18 +26,17 @@ import { PostAuthorHeaderComponent } from '../../components/post-author-header/p
 import { PostActionsComponent } from '../../components/post-actions/post-actions.component';
 import { PostsService, mensagemErro } from '../../services/posts.service';
 import { AuthService, Sessao } from '../../services/auth.service';
-import { Conta, contaDoPerfil, mesmaConta, perfilDaSessao, rotaDoAutor } from '../../services/perfil-identidade';
+import { Conta, mesmaConta, perfilDaSessao, rotaDoAutor } from '../../services/perfil-identidade';
 import { close, pencil, trash, repeatOutline } from 'ionicons/icons';
 import { addIcons } from 'ionicons';
-import { catchError, forkJoin, of } from 'rxjs';
+import { TimeoutError, catchError, forkJoin, of, timeout } from 'rxjs';
 
 @Component({
   selector: 'app-profile',
   templateUrl: './profile.page.html',
   styleUrls: ['./profile.page.scss'],
   standalone: true,
-  providers: [{ provide: ModalController, useClass: StandaloneModalController }],
-  imports: [PostContentComponent, FeedbackNoticeComponent,
+  imports: [ListaPosicaoDirective, PostContentComponent,
     IonicModule,
     CommonModule, 
     FormsModule,
@@ -46,10 +46,9 @@ import { catchError, forkJoin, of } from 'rxjs';
     PostActionsComponent
   ]
 })
-export class ProfilePage {
+export class ProfilePage implements OnDestroy {
   private alertas = inject(AlertController);
 
-  aviso = '';
   erroSalvarPerfil = '';
   private feedback = inject(FeedbackService);
   showEditModal = false;
@@ -78,6 +77,8 @@ export class ProfilePage {
   private perfilSessaoId: number | null = null;
   private perfisDisponiveis: any[] = [];
   perfil: any;
+  carregandoPerfil = false;
+  erroPerfil = '';
   posts: any[] = [];
   reposts: any[] = [];
   carregandoPosts = false;
@@ -87,16 +88,27 @@ export class ProfilePage {
   alterandoSeguimento = false;
   profileTab: 'posts' | 'reposts' = 'posts';
 
+  private leituraPerfil = 0;
+  private leituraPosts = 0;
+  private interacoesDuranteLeitura = new Map<string, any>();
+
+  ionViewWillLeave() { this.leituraPerfil++; this.leituraPosts++; }
+  ngOnDestroy() { this.ionViewWillLeave(); }
+
   ionViewWillEnter() {
+    const leitura = ++this.leituraPerfil;
+    this.leituraPosts++;
     this.perfil = undefined;
+    this.carregandoPerfil = true;
+    this.erroPerfil = '';
     this.posts = [];
     this.reposts = [];
     this.erroPosts = null;
     this.seguindoPerfil = null;
+    this.erroSeguimento = '';
     this.alterandoSeguimento = false;
-    this.profileTab = 'posts';
+    this.profileTab = this.route.snapshot.queryParamMap?.get('aba') === 'reposts' ? 'reposts' : 'posts';
     this.showEditModal = false;
-    this.sessao = null;
     this.perfilSessaoId = null;
     // Parâmetro :id da rota é ID de CONTA do papel informado (contrato de GET /perfil/{role}/{id}).
     const role = this.route.snapshot.paramMap.get('role') as Conta['role'] | null;
@@ -105,34 +117,48 @@ export class ProfilePage {
     // Até a sessão confirmar a identidade, uma rota com parâmetros é tratada como perfil de terceiros.
     this.isPublicProfile = rotaPublica;
 
-    this.authService.sessao().pipe(catchError(() => of(null))).subscribe(sessao => {
+    this.authService.sessao().pipe(timeout(15000)).subscribe({ next: sessao => {
+      if (leitura !== this.leituraPerfil) return;
       this.sessao = sessao;
       const alvo: Conta | null = rotaPublica ? { role: role!, id: contaId } : sessao;
       if (!alvo) {
         this.userRole = null;
         this.userId = 0;
+        this.carregandoPerfil = false;
+        this.erroPerfil = 'Não foi possível carregar sua sessão. Entre novamente.';
         return;
       }
       this.isPublicProfile = !mesmaConta(alvo, sessao);
       this.userRole = alvo.role;
       this.userId = alvo.id;
-      this.perfilService.getPerfil(alvo.role, alvo.id).subscribe(perfil => {
+      this.perfilService.getPerfil(alvo.role, alvo.id).subscribe({ next: perfil => {
+        if (leitura !== this.leituraPerfil) return;
+        this.carregandoPerfil = false;
         this.perfil = perfil;
         const perfilId = Number(perfil.id);
         if (this.isPublicProfile) {
-          this.perfilService.statusSeguimento(perfilId).subscribe({
-            next: status => this.seguindoPerfil = status.seguindo,
-            error: () => { this.seguindoPerfil = null; this.erroSeguimento = 'Não foi possível consultar o seguimento. Atualize para tentar novamente.'; }
-          });
+          this.verificarSeguimento();
         } else {
           localStorage.setItem('perfil', String(perfilId));
         }
         this.loadPosts(perfilId);
-      });
-    });
+      }, error: () => {
+        if (leitura !== this.leituraPerfil) return;
+        this.carregandoPerfil = false;
+        this.erroPerfil = 'Não foi possível carregar este perfil.';
+      }});
+    }, error: erro => {
+      if (leitura !== this.leituraPerfil) return;
+      this.carregandoPerfil = false;
+      if (erro.status === 401) { this.sessao = null; this.userRole = null; this.userId = 0; }
+      this.erroPerfil = erro.status === 401 ? 'Sua sessão expirou. Entre novamente.'
+        : 'Não foi possível verificar sua sessão. Tente novamente.';
+    } });
   }
 
   private loadPosts(perfilId: number) {
+    const leitura = ++this.leituraPosts;
+    this.interacoesDuranteLeitura.clear();
     this.carregandoPosts = true;
     this.erroPosts = null;
     forkJoin({
@@ -141,14 +167,17 @@ export class ProfilePage {
       republicados: this.postsService.getRepublicados(perfilId)
     }).subscribe({
       next: ({ posts, perfis, republicados }) => {
+        if (leitura !== this.leituraPosts) return;
         this.perfisDisponiveis = perfis;
         this.perfilSessaoId = perfilDaSessao(perfis, this.sessao)?.id ?? null;
         this.aplicarAvatarDoFeed(posts);
         this.posts = posts.map(post => this.mapPost(post, perfis));
         this.reposts = republicados.map(post => this.mapPost(post, perfis));
+        for (const post of [...this.posts, ...this.reposts]) for (const estado of this.interacoesDuranteLeitura.values()) this.postsService.aplicarInteracoes(post, estado);
         this.carregandoPosts = false;
       },
       error: error => {
+        if (leitura !== this.leituraPosts) return;
         console.error('Erro ao carregar posts do perfil:', error);
         this.posts = [];
         this.reposts = [];
@@ -171,53 +200,13 @@ export class ProfilePage {
 
 
   private mapPost(post: any, perfis: any[] = []): any {
-    const perfilAutor = perfis.find(perfil => Number(perfil.id) === Number(post.autorId));
-    const autor = post.autor || perfilAutor?.nome || perfilAutor?.usuario || `Usuário ${post.autorId}`;
-    const avatar = post.avatar || post.autorFoto || perfilAutor?.pfp || '';
-    const repostado = post.repostadoUsuario;
-    return {
-      ...post,
-      repostOriginal: post.repostOriginal ? this.mapPost(post.repostOriginal, perfis) : undefined,
-      autor,
-      autorRole: contaDoPerfil(perfilAutor)?.role ?? post.autorRole,
-      autorFoto: avatar,
-      avatar,
-      conteudo: post.conteudo || post.texto || '',
-      tempo: this.formatPostTime(post.dataCriacao),
-      curtidas: post.likesCount,
-      comentarios: post.commentsCount,
-      reposts: post.repostsCount,
-      repostadoUsuario: repostado
-    };
-  }
-
-  private formatPostTime(timestamp: number) {
-    if (!timestamp || isNaN(timestamp)) {
-      return '';
-    }
-
-    const now = Date.now();
-    const diffMs = now - timestamp;
-    const seconds = Math.floor(diffMs / 1000);
-    const minutes = Math.floor(seconds / 60);
-    const hours = Math.floor(minutes / 60);
-    const days = Math.floor(hours / 24);
-
-    if (seconds < 60) {
-      return 'agora';
-    }
-    if (minutes < 60) {
-      return `há ${minutes} min`;
-    }
-    if (hours < 24) {
-      return `há ${hours} h`;
-    }
-    return `há ${days} dia${days > 1 ? 's' : ''}`;
+    return apresentarPost(post, perfis);
   }
 
 
   @HostListener('window:hipatec-post-updated', ['$event'])
   atualizarInteracoes(event: CustomEvent) {
+    this.interacoesDuranteLeitura.set(String(event.detail.id), event.detail);
     for (const post of [...this.posts, ...this.reposts]) this.postsService.aplicarInteracoes(post, event.detail);
   }
 
@@ -225,8 +214,8 @@ export class ProfilePage {
 
   async abrirModalPost() {
     const modal = await abrirModalPublicacao(this.modalController, this.alertas);
-    const result = await modal.onDidDismiss();
-    if (result.data?.posted) this.recarregarPosts();
+    await modal.onDidDismiss();
+    this.recarregarPosts();
   }
 
   isOwnPost(post: any): boolean {
@@ -244,7 +233,7 @@ export class ProfilePage {
     const target = event?.target as HTMLElement | null;
     if (target?.closest('button, a, [role="button"]')) return;
     if (!post?.id) return;
-    this.router.navigate(['/post', post.id], { state: { post } });
+    this.router.navigate(['/post', post.id], { state: { origem: origemPublicacao(this.router.url, post.id, this.profileTab) } });
   }
 
   async abrirComentario(post: any) {
@@ -265,14 +254,14 @@ export class ProfilePage {
       const modal = await this.modalController.create({ component: CommentModalComponent,
         cssClass: 'custom-modal-comment custom-modal-repost', componentProps: { postSelecionado: post, modoRepost: true } });
       await modal.present();
-      const result = await modal.onDidDismiss();
-      if (result.role === 'saved') this.recarregarPosts();
+      await modal.onDidDismiss();
+      this.recarregarPosts();
       return;
     }
-    post.repostPendente = true; this.aviso = '';
+    post.repostPendente = true;
     this.postsService.repostar(post, comentario).subscribe({
       next: () => { post.repostPendente = false; this.recarregarPosts(); },
-      error: erro => { post.repostPendente = false; this.aviso = mensagemErro(erro); }
+      error: erro => { post.repostPendente = false; this.feedback.erro(mensagemErro(erro)); }
     });
   }
   /** Dono = perfil da sessão autenticada, não o perfil exibido. */
@@ -288,7 +277,7 @@ export class ProfilePage {
 
   async denunciarPost(post: any) {
     const resultado = await abrirDenuncia(this.modalController, post.id);
-    if (resultado.role === 'saved') this.aviso = `Denúncia ${resultado.data?.protocolo} registrada para análise manual.`;
+    if (resultado.role === 'saved') this.feedback.sucesso(`Denúncia ${resultado.data?.protocolo} registrada para análise manual.`);
   }
 
   async editarPost(post: any) {
@@ -302,27 +291,46 @@ export class ProfilePage {
       'A publicação e suas interações serão removidas. Esta ação não pode ser desfeita.', 'Excluir')) return;
     post.excluindo = true;
     this.postsService.excluir(post.id).subscribe({
-      next: () => { this.recarregarPosts(); },
-      error: erro => { post.excluindo = false; this.aviso = mensagemErro(erro); }
+      next: () => { this.feedback.sucesso('Publicação excluída.'); this.recarregarPosts(); },
+      error: erro => { post.excluindo = false; this.feedback.erro(mensagemErro(erro)); }
+    });
+  }
+
+  verificarSeguimento() {
+    if (!this.isPublicProfile || !this.perfil?.id || this.alterandoSeguimento) return;
+    this.alterandoSeguimento = true;
+    this.erroSeguimento = '';
+    const entrada = this.leituraPerfil;
+    this.perfilService.statusSeguimento(Number(this.perfil.id)).subscribe({
+      next: status => { if (entrada !== this.leituraPerfil) return; this.seguindoPerfil = status.seguindo; this.alterandoSeguimento = false; },
+      error: () => {
+        if (entrada !== this.leituraPerfil) return;
+        this.seguindoPerfil = null;
+        this.alterandoSeguimento = false;
+        this.erroSeguimento = 'Não foi possível consultar o seguimento. Use Verificar para tentar novamente.';
+      }
     });
   }
 
   alternarSeguimento() {
-    if (!this.isPublicProfile || !this.sessao || !this.perfil?.id || this.seguindoPerfil === null || this.alterandoSeguimento) return;
+    if (!this.isPublicProfile || !this.sessao || !this.perfil?.id || this.alterandoSeguimento) return;
+    if (this.seguindoPerfil === null) { this.verificarSeguimento(); return; }
     this.alterandoSeguimento = true;
+    const entrada = this.leituraPerfil;
     const perfilId = Number(this.perfil.id);
     const request = this.seguindoPerfil
       ? this.perfilService.deixarDeSeguir(perfilId)
       : this.perfilService.seguir(perfilId);
     request.subscribe({
       next: status => {
+        if (entrada !== this.leituraPerfil) return;
         this.seguindoPerfil = status.seguindo;
         this.perfilService.getPerfil(this.userRole!, this.userId).subscribe({
-          next: perfil => { this.perfil = perfil; this.alterandoSeguimento = false; this.erroSeguimento = ''; },
-          error: () => { this.alterandoSeguimento = false; this.erroSeguimento = 'Seguimento enviado; não foi possível atualizar os totais. Recarregue o perfil.'; }
+          next: perfil => { if (entrada !== this.leituraPerfil) return; this.perfil = perfil; this.alterandoSeguimento = false; this.erroSeguimento = ''; },
+          error: () => { if (entrada !== this.leituraPerfil) return; this.alterandoSeguimento = false; this.erroSeguimento = 'Seguimento enviado; não foi possível atualizar os totais. Recarregue o perfil.'; }
         });
       },
-      error: () => { this.alterandoSeguimento = false; this.erroSeguimento = 'Não foi possível alterar o seguimento. Tente novamente.'; }
+      error: () => { if (entrada !== this.leituraPerfil) return; this.alterandoSeguimento = false; this.seguindoPerfil = null; this.erroSeguimento = 'Alteração não confirmada. Use Verificar para consultar o seguimento antes de tentar novamente.'; }
     });
   }
 
@@ -359,11 +367,13 @@ export class ProfilePage {
       formData.append('background', this.selectedBackgroundFile, this.selectedBackgroundFile.name);
     }
 
+    // O servidor recusa (409) se o perfil mudou desde esta versão: um envio antigo que termine depois não sobrescreve o novo.
+    if (this.perfil?.versao) formData.append('versaoBase', this.perfil.versao);
+
     if (this.isSaving) return;
     this.erroSalvarPerfil = '';
     this.isSaving = true;
-
-    console.log(formData);
+    const antes = { pfp: this.perfil?.pfp, background: this.perfil?.background };
 
     this.perfilService
       .updatePerfil(
@@ -371,33 +381,88 @@ export class ProfilePage {
         this.userId,
         formData
       )
+      // Sem resposta, o editor não pode ficar preso em "Salvando…" (canDismiss bloqueia enquanto salva).
+      .pipe(timeout(SALVAR_PERFIL_PRAZO_MS))
       .subscribe({
-        next: (perfil: any) => {
-          console.log('Perfil atualizado:', perfil);
-          this.feedback.sucesso('Perfil atualizado.');
-          this.erroSalvarPerfil = '';
-          
-          // Atualizar o perfil local com os dados retornados
-          this.perfil = { 
-            ...this.perfil, 
-            ...perfil,
-            pfp: perfil.pfp || this.perfil?.pfp,
-            background: perfil.background || this.perfil?.background
-          };
-          
-          localStorage.setItem('pfpPerfil', this.perfil.pfp || '');
-          localStorage.setItem('perfilNome', this.perfil.nome || this.perfil.usuario || '');
-          window.dispatchEvent(new CustomEvent('hipatec-profile-updated', {
-            detail: { pfp: this.perfil.pfp }
-          }));
-          this.showEditModal = false;
-          this.isSaving = false;
-        },
+        next: (perfil: any) => this.aplicarPerfilSalvo(perfil),
         error: (err) => {
-          console.error('Erro ao atualizar perfil:', err);
-          this.erroSalvarPerfil = 'Não foi possível atualizar o perfil. Seus dados foram mantidos; tente novamente.';
+          // Prazo local, conexão caída ou gateway (502/504) não provam falha: o servidor pode ter gravado.
+          if (err instanceof TimeoutError || [0, 502, 504].includes(err?.status)) return this.conferirGravacao(payload, antes);
+          if (err?.status === 409) return this.atualizarVersaoAposConflito();
+          this.erroSalvarPerfil = err?.status >= 500
+            ? 'A alteração pode ter sido salva. Confira seu perfil antes de tentar novamente. Seus dados foram mantidos.'
+            : 'Não foi possível atualizar o perfil. Seus dados foram mantidos; tente novamente.';
           this.isSaving = false;
         }
       });
   }
+
+  /** Resultado incerto: relê o perfil antes de dizer o que aconteceu. */
+  private conferirGravacao(payload: { perfil: any; pfpFile?: File | null; backgroundFile?: File | null }, antes: any) {
+    const texto = (v: unknown) => String(v ?? '').trim();
+    this.perfilService.getPerfil(this.userRole || '', this.userId).pipe(timeout(RELER_PERFIL_PRAZO_MS)).subscribe({
+      next: (lido: any) => {
+        const textoGravado = ['nome', 'usuario', 'biografia'].every(k => texto(lido?.[k]) === texto(payload.perfil[k]));
+        const comArquivo = !!(payload.pfpFile || payload.backgroundFile);
+        // Texto igual ao enviado é o estado desejado, venha de onde vier. Arquivo não: uma URL nova pode ser de outra gravação.
+        if (textoGravado && !comArquivo) return this.aplicarPerfilSalvo(lido);
+        const imagemMudou = (!!payload.pfpFile && !!lido?.pfp && lido.pfp !== antes.pfp)
+          || (!!payload.backgroundFile && !!lido?.background && lido.background !== antes.background);
+        this.sincronizarBase(lido);
+        this.erroSalvarPerfil = textoGravado && imagemMudou
+          ? 'Sem confirmação do servidor: a imagem do seu perfil mudou, mas não é possível confirmar que é a que você enviou agora. Confira seu perfil; seus arquivos continuam aqui se precisar enviar de novo.'
+          : 'Sem confirmação do servidor, e a alteração ainda não aparece no seu perfil. Seus dados continuam aqui; tente salvar novamente.';
+        this.isSaving = false;
+      },
+      error: () => {
+        this.erroSalvarPerfil = 'Não houve resposta clara do servidor. A alteração pode ter sido gravada: confira seu perfil antes de tentar de novo. Seus dados continuam aqui.';
+        this.isSaving = false;
+      }
+    });
+  }
+
+  /**
+   * Alinha a base local (versão, foto, fundo e textos exibidos) ao estado relido do servidor SEM trocar o objeto:
+   * o editor só se restaura quando a referência muda, então texto digitado, arquivos e prévias ficam.
+   * Sem isso, a próxima comparação usaria foto/fundo antigos e confundiria outra gravação com o envio atual.
+   */
+  private sincronizarBase(lido: any) {
+    if (this.perfil && lido) Object.assign(this.perfil, lido);
+  }
+
+  /** 409: outra gravação venceu. Sincroniza a base com o servidor e mantém o editor. */
+  private atualizarVersaoAposConflito() {
+    this.perfilService.getPerfil(this.userRole || '', this.userId).pipe(timeout(RELER_PERFIL_PRAZO_MS)).subscribe({
+      next: (lido: any) => {
+        this.sincronizarBase(lido);
+        this.erroSalvarPerfil = 'Seu perfil foi alterado por outro envio (talvez um anterior que terminou depois). Seus dados continuam aqui: confira e salve de novo para mantê-los.';
+        this.isSaving = false;
+      },
+      error: () => {
+        this.erroSalvarPerfil = 'Seu perfil foi alterado por outro envio e não foi possível relê-lo agora. Recarregue a página antes de salvar de novo.';
+        this.isSaving = false;
+      }
+    });
+  }
+
+  private aplicarPerfilSalvo(perfil: any) {
+    this.feedback.sucesso('Perfil atualizado.');
+    this.erroSalvarPerfil = '';
+    this.perfil = {
+      ...this.perfil,
+      ...perfil,
+      pfp: perfil.pfp || this.perfil?.pfp,
+      background: perfil.background || this.perfil?.background
+    };
+    localStorage.setItem('pfpPerfil', this.perfil.pfp || '');
+    localStorage.setItem('perfilNome', this.perfil.nome || this.perfil.usuario || '');
+    window.dispatchEvent(new CustomEvent('hipatec-profile-updated', {
+      detail: { nome: this.perfil.nome, usuario: this.perfil.usuario, pfp: this.perfil.pfp }
+    }));
+    this.showEditModal = false;
+    this.isSaving = false;
+  }
 }
+
+const SALVAR_PERFIL_PRAZO_MS = 45000;
+const RELER_PERFIL_PRAZO_MS = 15000;

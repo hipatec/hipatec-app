@@ -1,15 +1,18 @@
-import { confirmarAcao } from '../../services/feedback.service';
+import { CommentImagePickerComponent } from '../comment-image/comment-image.component';
+import { ComposerFocusDirective } from '../content-form-modal/composer-focus.directive';
+import { IdentidadeAtual } from '../../services/identidade-atual';
+import { IntencaoSocial } from '../../services/intencao-social';
+import { FeedbackService, confirmarAcao } from '../../services/feedback.service';
 import { alvoInteracao } from '../../services/repost-context';
 import { PostContentComponent } from '../post-content/post-content.component';
 import { Component, Input, OnDestroy, OnInit, AfterViewInit, ElementRef, inject } from '@angular/core';
-import { AlertController, IonicModule, ModalController } from '@ionic/angular';
+import { IonicModule } from '@ionic/angular';
+import { AlertController, ModalController } from '@ionic/angular/standalone';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { addIcons } from 'ionicons';
 import { close, imageOutline } from 'ionicons/icons';
-import { PostsService, Comentario, mensagemErro } from '../../services/posts.service';
-import { AuthService } from '../../services/auth.service';
-import { PerfilService } from '../../services/perfil.service';
+import { PostsService, Comentario, mensagemErro, LIMITE_COMENTARIO } from '../../services/posts.service';
 import { catchError, finalize, of, Subscription, switchMap } from 'rxjs';
 import { AvatarComponent } from '../avatar/avatar.component';
 
@@ -18,15 +21,28 @@ import { AvatarComponent } from '../avatar/avatar.component';
   templateUrl: './comment-modal.component.html',
   styleUrls: ['./comment-modal.component.scss'],
   standalone: true,
-  imports: [PostContentComponent, IonicModule, CommonModule, FormsModule, AvatarComponent]
+  providers: [IdentidadeAtual],
+  imports: [CommentImagePickerComponent, ComposerFocusDirective, PostContentComponent, IonicModule, CommonModule, FormsModule, AvatarComponent]
 })
 export class CommentModalComponent implements OnInit, OnDestroy, AfterViewInit {
-  private host = inject(ElementRef<HTMLElement>);
+  readonly tituloId = `comment-title-${crypto.randomUUID()}`;
+  private readonly overlayId = `comment-${crypto.randomUUID()}`;
+  private host: ElementRef<HTMLElement> = inject(ElementRef);
   private alertas = inject(AlertController);
+  private feedback = inject(FeedbackService);
   ngAfterViewInit() {
     const modal = this.host.nativeElement.closest('ion-modal');
-    if (modal) modal.canDismiss = async (_data: unknown, role?: string) => !this.enviando && (role === 'saved' || !this.texto.trim()
-      || await confirmarAcao(this.alertas, 'Descartar comentário?', 'O texto preenchido será perdido.', 'Descartar'));
+    modal?.setAttribute('aria-labelledby', this.tituloId);
+    if (modal) modal.canDismiss = async (_data: unknown, role?: string) => {
+      if (this.enviando || this.preparandoImagem || this.intencao.pendente) return false;
+      if (role === 'saved' || (!this.texto && !this.imagem)) return true;
+      const texto = this.texto, imagem = this.imagem;
+      const descartar = await confirmarAcao(this.alertas, 'Descartar comentário?',
+        'O texto e a imagem deste rascunho serão descartados.', 'Descartar', 'Continuar escrevendo');
+      const podeFechar = descartar && this.texto === texto && this.imagem === imagem && !this.enviando && !this.preparandoImagem && !this.intencao.pendente;
+      if (!podeFechar) this.host.nativeElement.querySelector<HTMLTextAreaElement>('textarea')?.focus();
+      return podeFechar;
+    };
   }
   private cargaInicial?: Subscription;
   private envio?: Subscription;
@@ -35,21 +51,24 @@ export class CommentModalComponent implements OnInit, OnDestroy, AfterViewInit {
 
   public iconeFechar = close;
   public iconeImagem = imageOutline;
+  imagem?: File;
+  private imagemEnviada?: File;
   public texto = '';
-  private requisicaoId = crypto.randomUUID();
+  readonly limiteTexto = LIMITE_COMENTARIO;
+  readonly intencao = new IntencaoSocial();
   public erro = '';
   public erroCarregamento = '';
   public comentarios: Comentario[] = [];
   public carregando = true;
   public enviando = false;
-  public usuarioAtualNome = 'Usuário';
-  public usuarioAtualFoto = '';
+  preparandoImagem = false;
+  readonly identidade = inject(IdentidadeAtual);
+  get usuarioAtualNome() { return this.identidade.nome || 'Usuário'; }
+  get usuarioAtualFoto() { return this.identidade.foto; }
 
   constructor(
     private modalController: ModalController,
-    private postsService: PostsService,
-    private authService: AuthService,
-    private perfilService: PerfilService
+    private postsService: PostsService
   ) { addIcons({ close, imageOutline }); }
 
   get postId(): string | number | undefined {
@@ -72,15 +91,7 @@ export class CommentModalComponent implements OnInit, OnDestroy, AfterViewInit {
   }
 
   ngOnInit() {
-    this.authService.sessao().subscribe({
-      next: sessao => this.perfilService.getPerfil(sessao.role, sessao.id).subscribe({
-        next: perfil => {
-          this.usuarioAtualNome = perfil.nome || perfil.usuario || 'Usuário';
-          this.usuarioAtualFoto = perfil.pfp || '';
-        }
-      }),
-      error: () => undefined
-    });
+    this.identidade.iniciar();
     if (this.modoRepost) {
       this.carregando = false;
       return;
@@ -112,31 +123,44 @@ export class CommentModalComponent implements OnInit, OnDestroy, AfterViewInit {
   }
 
   fechar() {
-    this.modalController.dismiss();
+    void this.dispensar(undefined, 'cancel');
   }
 
-  enviar() {
-    const texto = this.texto.trim();
-    if (!texto || this.enviando) return;
-
-    if (this.modoRepost) {
-      this.enviando = true; this.erro = '';
-      this.envio = this.postsService.repostar(this.postSelecionado, texto, this.requisicaoId).subscribe({
-        next: () => { this.enviando = false; this.texto = ''; void this.modalController.dismiss({ posted: true }, 'saved'); },
-        error: erro => { this.enviando = false; this.erro = mensagemErro(erro); }
-      });
-      return;
+  private async dispensar(data: unknown, role: string) {
+    const id = this.host.nativeElement.closest('ion-modal')?.id || this.overlayId;
+    try { await this.modalController.dismiss(data, role, id); }
+    catch (erro) {
+      if (erro === 'overlay does not exist') return;
+      this.feedback.atencao('Não foi possível fechar a janela. O resultado do envio foi preservado.');
     }
+  }
 
+  enviar(repetirOriginal = false) {
+    const texto = this.texto.trim();
     const id = this.postId;
-    if (!id) return;
-    this.erro = '';
-    this.enviando = true;
-    this.envio = this.postsService.addComentario(id, texto, this.requisicaoId).pipe(
-      switchMap(() => {
-        this.texto = ''; this.requisicaoId = crypto.randomUUID();
+    if ((!texto && !this.intencao.pendente) || !id || this.enviando || this.preparandoImagem) return;
+    if (!this.intencao.pendente && this.texto.length > this.limiteTexto) { this.erro = `Use até ${this.limiteTexto} caracteres.`; return; }
+    this.erro = ''; this.enviando = true;
+    const chave = this.intencao.id;
+    const imagem = this.imagem;
+    if (!this.intencao.pendente) this.imagemEnviada = imagem;
+    const pedido = repetirOriginal ? this.intencao.repetir() : this.intencao.enviar(texto,
+      () => this.modoRepost ? this.postsService.repostar(this.postSelecionado, texto, chave)
+        : this.postsService.addComentario(id, texto, chave, undefined, imagem),
+      () => this.postsService.consultarIntencao(chave, this.modoRepost ? undefined : id));
+    this.envio = pedido.pipe(
+      switchMap(resultado => {
+        if (!resultado.confirmada) { this.erro = this.intencao.mensagem; return of(null); }
+        if (this.texto.trim() === resultado.texto && this.imagem === this.imagemEnviada) {
+          this.texto = ''; this.imagem = undefined;
+          this.feedback.sucesso(this.modoRepost ? 'Publicação compartilhada.' : 'Comentário enviado.');
+        }
+        else this.feedback.sucesso('Envio anterior confirmado. Rascunho atual preservado.');
+        if (this.modoRepost) {
+          if (!this.texto) { this.enviando = false; void this.dispensar({ posted: true }, 'saved'); }
+          return of(null);
+        }
         this.cargaInicial?.unsubscribe();
-        // A lista é relida depois do pubsub de interações, sem somar ao count recebido.
         return this.postsService.confirmarInteracoes(this.postSelecionado).pipe(
           catchError(() => {
             this.erro = 'Comentário enviado. Não foi possível confirmar as interações. Atualize para conferir.';
@@ -153,7 +177,7 @@ export class CommentModalComponent implements OnInit, OnDestroy, AfterViewInit {
         this.carregando = false;
         if (comentarios) this.reconciliarComentarios(comentarios);
       },
-      error: erro => { this.erro = mensagemErro(erro); }
+      error: erro => { this.erro = this.intencao.pendente ? this.intencao.mensagem : mensagemErro(erro); }
     });
   }
 

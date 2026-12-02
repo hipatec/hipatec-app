@@ -1,0 +1,12 @@
+<section aria-label="Material da aula" [attr.aria-busy]="estado === 'carregando'">
+ <p *ngIf="!suportado" role="status">Este material usa uma origem não suportada para visualização interna. Peça à mentora uma versão PDF ou MP4 da biblioteca interna. Links externos podem bloquear incorporação ou exigir acesso próprio.</p>
+ <ng-container *ngIf="suportado">
+  <button *ngIf="estado === 'inicial' || estado === 'erro'" type="button" (click)="abrir()">{{ estado === 'erro' ? 'Tentar abrir novamente' : 'Abrir material nesta página' }}</button>
+  <p *ngIf="estado === 'carregando'" role="status">Carregando material…</p>
+  <p *ngIf="estado === 'erro'" role="alert">Não foi possível exibir o material. Tente novamente; se persistir, peça à mentora uma versão PDF ou MP4 compatível. Nenhuma conclusão foi registrada.</p>
+  <p *ngIf="estado === 'pronto'" role="status">{{ aula.tipo === 'VIDEO' ? (reproducao === 'reproduzindo' ? 'Reproduzindo vídeo.' : reproducao === 'finalizado' ? 'Vídeo finalizado. Use os controles para reproduzir novamente.' : reproducao === 'pausado' ? 'Vídeo pausado. Use os controles para continuar.' : 'Informações do vídeo carregadas. Use os controles para reproduzir e conferir o material.') : 'PDF carregado. Confira se consegue ler o material abaixo.' }}</p>
+  <iframe *ngIf="pdf" [src]="pdf" [title]="'PDF: ' + aula.titulo" (load)="carregado()" (error)="falhou()"></iframe>
+  <video *ngIf="url && aula.tipo === 'VIDEO'" [src]="url" controls preload="metadata" playsinline [attr.aria-label]="'Vídeo: ' + aula.titulo" (loadedmetadata)="pronto()" (playing)="reproducao = 'reproduzindo'" (pause)="reproducao = $any($event.target).ended ? 'finalizado' : 'pausado'" (ended)="reproducao = 'finalizado'" (waiting)="reproducao = 'aguardando'" (error)="falhou()"></video>
+  <p *ngIf="url">Se o material não aparecer ou não reproduzir, informe abaixo para tentar novamente. <button type="button" (click)="falhou()">Não consegui visualizar</button></p>
+ </ng-container>
+</section>

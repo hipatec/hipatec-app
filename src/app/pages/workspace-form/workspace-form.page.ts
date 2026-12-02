@@ -1,18 +1,20 @@
 import { PasswordFieldComponent } from '../../components/password-field/password-field.component';
-import { QueryList, ViewChildren } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { Component, OnDestroy } from '@angular/core';
+import { Component, ElementRef, OnDestroy, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { IonicModule } from '@ionic/angular';
 import { HttpClient } from '@angular/common/http';
-import { Perfil, PerfilService } from '../../services/perfil.service';
-import { Sessao } from '../../services/auth.service';
-import { mensagemErro } from '../../services/posts.service';
-import { switchMap, Subscription, tap, of } from 'rxjs';
+import { FeedbackService } from '../../services/feedback.service';
 import { AuthService } from '../../services/auth.service';
 
-type FormMode = 'settings' | 'course' | 'mentoring' | 'job' | 'event';
+import { Observable, Subscription, finalize } from 'rxjs';
+import { LocalidadesService, LocalidadeOpcao } from '../../services/localidades.service';
+import { candidaturaExterna } from '../../services/vaga-url';
+import { VagasService } from '../../services/vagas.service';
+
+type Localidade = 'pais' | 'estado' | 'cidade';
+type FormMode = 'course' | 'mentoring' | 'job' | 'event';
 
 interface FieldConfig {
   key: string;
@@ -31,37 +33,31 @@ interface FieldConfig {
   styleUrls: ['./workspace-form.page.scss']
 })
 export class WorkspaceFormPage implements OnDestroy {
-  @ViewChildren(PasswordFieldComponent) passwordFields?: QueryList<PasswordFieldComponent>;
-
+  errosLocalidade: Record<string, string> = {};
+  carregandoLocalidade: Record<string, boolean> = {};
+  private pedidosLocalidade: Partial<Record<Localidade, Subscription>> = {};
+  private localidades = inject(LocalidadesService);
+  private vagasApi = inject(VagasService);
+  private paises: LocalidadeOpcao[] = [];
+  private regioes: LocalidadeOpcao[] = [];
+  manual: Record<string, boolean> = {};
+  private jobId: number | null = null;
+  private registro?: Subscription;
+  private escrita?: Subscription;
+  podeEditar = true;
   loading = false;
-  loaded = false;
   saving = false;
-  private conta?: Sessao;
-  private perfilAtual?: Perfil;
-  private pedido?: Subscription;
-  private logoutPendente = false;
-
-  mode: FormMode = 'settings';
+  mode: FormMode = 'job';
   editing = false;
   saved = false;
   formError = '';
+  erroUrl = false;
+  private elemento: ElementRef<HTMLElement> = inject(ElementRef);
   optionsByField: Record<string, string[]> = {};
   userRole = '';
   form: Record<string, string> = {};
 
   private readonly configs: Record<FormMode, { title: string; subtitle: string; back: string; fields: FieldConfig[] }> = {
-    settings: {
-      title: 'Configurações',
-      subtitle: 'Atualize seus dados pessoais e preferências do perfil.',
-      back: '/profile',
-      fields: [
-        { key: 'nome', label: 'Nome completo', placeholder: 'Como você quer ser apresentada?', required: true },
-        { key: 'usuario', label: 'Usuário', placeholder: '@seuusuario', required: true },
-        { key: 'email', label: 'E-mail', type: 'email', placeholder: 'voce@exemplo.com', required: true },
-        { key: 'novaSenha', label: 'Nova senha', type: 'password', placeholder: 'Deixe em branco para manter a senha' },
-        { key: 'confirmarSenha', label: 'Confirmar nova senha', type: 'password', placeholder: 'Repita a nova senha' }
-      ]
-    },
     course: {
       title: 'Adicionar curso',
       subtitle: 'Cadastre um curso para organizar seu próximo passo de aprendizado.',
@@ -93,129 +89,42 @@ export class WorkspaceFormPage implements OnDestroy {
         { key: 'empresa', label: 'Empresa ou organização', placeholder: 'Nome da organização', required: true },
         { key: 'area', label: 'Área', placeholder: 'Ex.: Tecnologia, educação, comunicação' },
         { key: 'pais', label: 'País', type: 'select', required: true },
-        { key: 'estado', label: 'Estado', type: 'select', required: true },
+        { key: 'estado', label: 'Estado / Região (opcional)', type: 'select' },
         { key: 'cidade', label: 'Cidade', type: 'select', required: true },
         { key: 'formacao', label: 'Formação', type: 'select', options: ['Não informado', 'Ensino fundamental', 'Ensino médio', 'Curso técnico', 'Ensino superior incompleto', 'Ensino superior completo', 'Pós-graduação', 'Mestrado', 'Doutorado', 'Outra'] },
         { key: 'senioridade', label: 'Senioridade', type: 'select', options: ['Estágio', 'Júnior', 'Pleno', 'Sênior', 'Liderança'] },
         { key: 'idiomas', label: 'Idiomas', placeholder: 'Ex.: Português, Inglês' },
         { key: 'modalidade', label: 'Modalidade', type: 'select', options: ['Presencial', 'Híbrido', 'Remoto'] },
         { key: 'contrato', label: 'Tipo de contrato', type: 'select', options: ['CLT', 'PJ', 'Estágio', 'Temporário', 'Freelance'] },
-        { key: 'localizacao', label: 'Localização complementar', placeholder: 'Endereço ou outra informação de local' },
-        { key: 'descricao', label: 'Descrição', type: 'textarea', placeholder: 'Descreva responsabilidades, requisitos e benefícios.' }
+        { key: 'url', label: 'Link para candidatura (opcional)', type: 'textarea', placeholder: 'https://carreiras.empresa.com/vaga' },
+        { key: 'descricao', label: 'Descrição', type: 'textarea', required: true, placeholder: 'Descreva responsabilidades, requisitos e benefícios.' }
       ]
     },
-    event: {
-      title: 'Adicionar evento',
-      subtitle: 'Inclua um evento no calendário da comunidade.',
-      back: '/painel',
-      fields: [
-        { key: 'titulo', label: 'Nome do evento', placeholder: 'Ex.: Encontro da comunidade', required: true },
-        { key: 'data', label: 'Data', type: 'date', required: true },
-        { key: 'horario', label: 'Horário', type: 'time', required: true },
-        { key: 'local', label: 'Local ou link', placeholder: 'Endereço ou URL da transmissão' },
-        { key: 'descricao', label: 'Descrição', type: 'textarea', placeholder: 'Adicione as informações principais do evento.' },
-        { key: 'privacidade', label: 'Visibilidade', type: 'select', options: ['Privado', 'Público'] }
-      ]
-    }
+    event: { title: 'Editar evento', subtitle: 'Abra o evento pelo painel.', back: '/painel', fields: [] }
   };
 
-  constructor(private route: ActivatedRoute, private router: Router, private http: HttpClient, private authService: AuthService, private perfilService: PerfilService) {
+  constructor(private route: ActivatedRoute, private router: Router, private http: HttpClient, private authService: AuthService, private feedback: FeedbackService) {
     this.authService.sessao().subscribe({ next: sessao => this.userRole = sessao.role, error: () => this.userRole = '' });
     this.route.data.subscribe(data => {
-      this.mode = (data['mode'] || 'settings') as FormMode;
+      this.mode = (data['mode'] || 'job') as FormMode;
       if (this.mode === 'job') this.carregarPaises();
     });
     this.editing = this.route.snapshot.routeConfig?.path?.includes(':id') ?? false;
-  }
-
-  ionViewWillEnter() {
-    if (this.mode === 'settings') this.carregarConfiguracoes();
-  }
-
-  ionViewWillLeave() {
-    this.passwordFields?.forEach(field => field.hide());
-    this.pedido?.unsubscribe();
-    this.form['novaSenha'] = this.form['confirmarSenha'] = '';
-  }
-
-  ngOnDestroy() { this.ionViewWillLeave(); }
-
-  carregarConfiguracoes() {
-    // Remove o rascunho legado que podia conter senha; jamais o carregar.
-    localStorage.removeItem('hipatec-draft-settings');
-    this.pedido?.unsubscribe();
-    this.loading = true;
-    this.loaded = false;
-    this.saving = false;
-    this.saved = false;
-    this.formError = '';
-    this.form = {};
-    this.pedido = this.authService.sessao().pipe(switchMap(conta => {
-      this.conta = conta;
-      return this.perfilService.getPerfil(conta.role, conta.id);
-    })).subscribe({
-      next: perfil => { this.preencherPerfil(perfil); this.loading = false; this.loaded = true; },
-      error: erro => { this.loading = false; this.formError = mensagemErro(erro); }
-    });
-  }
-
-  private preencherPerfil(perfil: Perfil) {
-    this.perfilAtual = perfil;
-    this.form = { nome: perfil.nome, usuario: perfil.usuario, email: perfil.email || '', novaSenha: '', confirmarSenha: '' };
-  }
-
-  private salvarConfiguracoes() {
-    if (!this.loaded || !this.conta || !this.perfilAtual || this.saving) return;
-    if (this.logoutPendente) { this.encerrarSessao(); return; }
-    if (this.form['novaSenha'] !== this.form['confirmarSenha']) {
-      this.formError = 'As senhas não coincidem.';
-      return;
+    if (this.mode === 'job' && this.editing) {
+      this.jobId = Number(this.route.snapshot.paramMap.get('id'));
+      this.loading = true;
+      this.podeEditar = false;
+      this.registro = this.vagasApi.recuperar(this.jobId).pipe(finalize(() => this.loading = false)).subscribe({
+        next: vaga => {
+          for (const field of this.config.fields) this.form[field.key] = String(vaga[field.key as keyof typeof vaga] ?? '');
+          this.form['localizacao'] = vaga.local || '';
+          this.podeEditar = vaga.editavel;
+          if (!vaga.editavel) this.formError = 'Esta vaga não pertence à sua conta e não pode ser editada.';
+          this.carregarPaises();
+        },
+        error: () => this.formError = 'Não foi possível carregar a vaga. Reabra a edição para tentar novamente.'
+      });
     }
-    const senha = this.form['novaSenha'];
-    if (senha && (senha.length < 8 || !senha.trim() || new TextEncoder().encode(senha).length > 72)) {
-      this.formError = 'Use pelo menos 8 caracteres e no máximo 72 bytes na senha.';
-      return;
-    }
-    const dados = new FormData();
-    for (const key of ['nome', 'usuario', 'email']) dados.append(key, this.form[key]);
-    dados.append('biografia', this.perfilAtual.biografia ?? '');
-    if (senha) dados.append('novaSenha', senha);
-    this.saving = true;
-    this.pedido = this.perfilService.updatePerfil(this.conta.role, this.conta.id, dados).pipe(
-      tap(perfil => {
-        this.preencherPerfil(perfil);
-        this.saved = true;
-        localStorage.setItem('perfilNome', perfil.nome || perfil.usuario || '');
-        window.dispatchEvent(new CustomEvent('hipatec-profile-updated', { detail: perfil }));
-        this.logoutPendente = Boolean(senha);
-      }),
-      switchMap(() => senha ? this.authService.logout() : of(undefined))
-    ).subscribe({
-      next: () => {
-        this.saving = false;
-        if (senha) { this.logoutPendente = false; this.router.navigateByUrl('/login'); }
-      },
-      error: erro => this.erroAoSalvar(erro)
-    });
-  }
-
-  private encerrarSessao() {
-    this.saving = true;
-    this.pedido = this.authService.logout().subscribe({
-      next: () => {
-        this.saving = false;
-        this.logoutPendente = false;
-        this.router.navigateByUrl('/login');
-      },
-      error: erro => this.erroAoSalvar(erro)
-    });
-  }
-
-  private erroAoSalvar(erro: { status?: number }) {
-    this.saving = false;
-    this.formError = this.logoutPendente
-      ? 'Sua senha foi alterada, mas não foi possível confirmar o encerramento da sessão. Clique em Salvar para tentar encerrar novamente.'
-      : mensagemErro(erro);
   }
 
   get config() { return this.configs[this.mode]; }
@@ -229,65 +138,110 @@ export class WorkspaceFormPage implements OnDestroy {
     return ['titulo', 'data', 'descricao'].includes(field.key);
   }
 
+  localidade(key: string): boolean { return ['pais', 'estado', 'cidade'].includes(key); }
+
   optionsFor(field: FieldConfig): string[] {
-    return this.optionsByField[field.key] || field.options || [];
+    const options = this.optionsByField[field.key] || field.options || [];
+    const value = this.form[field.key];
+    return value && !options.includes(value) ? [value, ...options] : options;
   }
+
+  alternarManual(key: string) { this.manual[key] = !this.manual[key]; }
 
   onFieldChange(key: string, value: string) {
     this.saved = false;
+    if (key === 'url' && this.erroUrl) { this.erroUrl = false; this.formError = ''; }
     if (this.mode !== 'job') return;
     if (key === 'pais') {
-      this.form['estado'] = '';
-      this.form['cidade'] = '';
-      this.optionsByField['estado'] = ['Não informado'];
-      this.optionsByField['cidade'] = ['Não informado'];
-      if (value === 'Brasil') this.carregarEstados();
+      this.cancelarLocalidade('estado'); this.cancelarLocalidade('cidade');
+      this.form['estado'] = ''; this.form['cidade'] = '';
+      this.optionsByField['estado'] = []; this.optionsByField['cidade'] = []; this.regioes = [];
+      this.carregarEstados();
     }
     if (key === 'estado') {
-      this.form['cidade'] = '';
-      this.optionsByField['cidade'] = ['Não informado'];
-      const uf = this.optionsByField['estadoSiglas']?.[this.optionsByField['estado']?.indexOf(value)];
-      if (value === 'Não informado') return;
-      if (uf) this.carregarCidades(uf);
+      this.cancelarLocalidade('cidade'); this.form['cidade'] = '';
+      this.optionsByField['cidade'] = []; this.carregarCidades();
     }
   }
 
+  private cancelarLocalidade(etapa: Localidade) {
+    this.pedidosLocalidade[etapa]?.unsubscribe();
+    this.carregandoLocalidade[etapa] = false;
+    this.errosLocalidade[etapa] = '';
+  }
+
+  ngOnDestroy() {
+    for (const pedido of Object.values(this.pedidosLocalidade)) pedido?.unsubscribe();
+    this.registro?.unsubscribe(); this.escrita?.unsubscribe();
+  }
+
+  repetirLocalidade(etapa: string) {
+    if (etapa === 'pais') this.carregarPaises();
+    if (etapa === 'estado') this.carregarEstados();
+    if (etapa === 'cidade') this.carregarCidades();
+  }
+
+  private carregarLocalidade<T>(etapa: Localidade, pedido: Observable<T>, aplicar: (itens: T) => void) {
+    this.cancelarLocalidade(etapa);
+    this.carregandoLocalidade[etapa] = true;
+    this.pedidosLocalidade[etapa] = pedido.pipe(finalize(() => this.carregandoLocalidade[etapa] = false)).subscribe({
+      next: aplicar,
+      error: () => this.errosLocalidade[etapa] = 'Não foi possível carregar as opções. Você pode digitar ou tentar novamente.'
+    });
+  }
+
   private carregarPaises() {
-    this.http.get<Array<{ nome: string }>>('https://servicodados.ibge.gov.br/api/v1/localidades/paises?orderBy=nome').subscribe({
-      next: paises => this.optionsByField['pais'] = ['Não informado', ...paises.map(pais => pais.nome)],
-      error: () => this.optionsByField['pais'] = ['Não informado', 'Brasil']
+    this.carregarLocalidade('pais', this.localidades.paises(), paises => {
+      this.paises = paises;
+      this.optionsByField['pais'] = paises.map(p => p.name).sort((a, b) => a.localeCompare(b, 'pt'));
+      this.carregarEstados();
     });
   }
 
   private carregarEstados() {
-    this.http.get<Array<{ nome: string; sigla: string }>>('https://servicodados.ibge.gov.br/api/v1/localidades/estados?orderBy=nome').subscribe({
-      next: estados => {
-        this.optionsByField['estado'] = ['Não informado', ...estados.map(estado => estado.nome)];
-        this.optionsByField['estadoSiglas'] = ['', ...estados.map(estado => estado.sigla)];
-      },
-      error: () => { this.optionsByField['estado'] = ['Não informado']; this.optionsByField['estadoSiglas'] = ['']; }
+    const country = this.paises.find(p => p.name === this.form['pais'])?.code;
+    if (!country) return;
+    this.carregarLocalidade('estado', this.localidades.regioes(country), regioes => {
+      this.regioes = regioes;
+      this.optionsByField['estado'] = regioes.filter(r => r.code !== '_').map(r => r.name);
+      this.carregarCidades();
     });
   }
 
-  private carregarCidades(uf: string) {
-    this.http.get<Array<{ nome: string }>>(`https://servicodados.ibge.gov.br/api/v1/localidades/estados/${uf}/municipios?orderBy=nome`).subscribe({
-      next: cidades => this.optionsByField['cidade'] = ['Não informado', ...cidades.map(cidade => cidade.nome)],
-      error: () => this.optionsByField['cidade'] = ['Não informado']
+  private carregarCidades() {
+    const country = this.paises.find(p => p.name === this.form['pais'])?.code;
+    const region = this.regioes.find(r => r.name === this.form['estado'])?.code || '';
+    if (!country || (country === 'BR' && !region)) return;
+    // Sem correspondência não atribuir cidades de uma região diferente ao nome manual.
+    if (!region && (this.form['estado'] || !this.regioes.some(r => r.code === '_'))) return;
+    this.carregarLocalidade('cidade', this.localidades.cidades(country, region), cidades => {
+      this.optionsByField['cidade'] = cidades;
     });
   }
 
   save() {
     this.formError = '';
-    if (this.mode === 'settings') { this.salvarConfiguracoes(); return; }
-    if (this.mode === 'event') { this.formError = 'A edição de eventos ainda não está disponível. Nenhuma alteração foi salva.'; return; }
-    this.saved = true;
+    this.erroUrl = false;
+    if (this.mode === 'event') { this.formError = 'Abra o evento pelo painel para editar. Nenhuma alteração foi salva aqui.'; return; }
+    if (this.mode === 'job') {
+      if (this.saving || this.loading || !this.podeEditar || !this.podePublicarConteudo) return;
+      if (this.form['url'] && !candidaturaExterna(this.form['url'])) {
+        this.erroUrl = true;
+        this.elemento.nativeElement.querySelector<HTMLTextAreaElement>('#url')?.focus();
+        this.formError = 'Informe um link HTTPS completo com domínio público, sem espaços ou credenciais, de até 1000 caracteres, ou deixe vazio.';
+        return;
+      }
+      this.saving = true;
+      this.escrita = this.vagasApi.salvar(this.jobId, this.form).pipe(finalize(() => this.saving = false)).subscribe({
+        next: () => { this.saved = true; this.feedback.info('Vaga salva no servidor.'); void this.router.navigateByUrl('/vagas'); },
+        error: () => this.formError = 'Não foi possível salvar. Revise os campos e tente novamente; seus dados foram mantidos.'
+      });
+      return;
+    }
+    this.saved = true; this.feedback.info('Rascunho salvo apenas neste navegador. Não foi enviado ao servidor.');
     const key = `hipatec-draft-${this.mode}`;
     localStorage.setItem(key, JSON.stringify(this.form));
     window.setTimeout(() => this.router.navigateByUrl(this.config.back), 500);
-  }
-
-  excluirConta() {
-    this.formError = 'A exclusão de conta ainda não está disponível. Sua conta e seus dados foram mantidos.';
   }
 
   cancelar() { this.router.navigateByUrl(this.config.back); }

@@ -30,6 +30,9 @@
   --hipatec-space-5: 24px;
   --hipatec-space-6: 32px;
 
+  // Fundo de página já usado por Aprendizado, Mentorias, Gestão e Admin; migrar as cópias locais nas fases dessas telas.
+  --hipatec-page-background: linear-gradient(135deg, #fff8df 0%, #ffffff 58%, #e4d8f4 100%);
+
   --hipatec-shadow-card: 0 5px 14px rgba(var(--hipatec-color-brand-rgb), .06);
   --hipatec-shadow-overlay: 0 8px 22px rgba(var(--hipatec-color-brand-rgb), .16);
 

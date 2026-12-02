@@ -1,28 +1,31 @@
+@use '../../../theme/auth-accessibility' as auth;
+@include auth.scroll-page;
+@include auth.form-feedback;
 
 
 
 .container {
+  flex: none;
   background: #ffffff;
-  height: 100%;
+  min-height: 100dvh;
   display: flex;
-  overflow: hidden;
+  align-items: stretch;
   box-sizing: border-box;
 }
 
-.container.role-mentoras {
-  flex-direction: row-reverse;
-}
 
 .logo-link { display: inline-block; color: inherit; text-decoration: none; }
 
 /* --- Metade Esquerda: Identidade Visual --- */
 .panel-left {
   flex: 1;
+  min-width: 0;
   background: linear-gradient(135deg, #fff3cd 0%, #9b82c9 100%);
-  padding: 40px 80px;
+  padding: 40px clamp(24px, 5vw, 80px);
   display: flex;
   flex-direction: column;
   justify-content: center;
+  justify-content: safe center;
   align-items: flex-start;
   text-align: left;
 
@@ -31,6 +34,8 @@
     .logo-img {
       height: 130px;
       width: auto;
+      max-width: 100%;
+      object-fit: contain;
     }
   }
 
@@ -61,16 +66,19 @@
 main {
   max-width: 800px;
   flex: 1;
+  min-width: 0;
   background: #ffffff;
-  padding: 40px 120px;
+  padding: 40px clamp(24px, 8vw, 120px);
   display: flex;
   flex-direction: column;
   justify-content: center;
+  justify-content: safe center;
   box-sizing: border-box;
 
 }
 
 .register-title {
+  scroll-margin-top: 4px;
   font-family: 'Roboto', sans-serif;
   color: #472b7a;
   font-weight: 700;
@@ -90,6 +98,7 @@ main {
   margin-bottom: 16px;
   position: relative;
   width: 100%;
+  flex-shrink: 0;
 
   label {
     font-family: 'Roboto', sans-serif;
@@ -116,20 +125,26 @@ main {
     transition: border-color 0.2s;
 
     &::placeholder {
-      color: #c0b3dc;
+      color: #7b59b8;
     }
 
     &:focus {
       border-color: #472b7a;
       box-shadow: 0 0 0 1px #472b7a;
     }
+
+    &[aria-invalid='true'] { border-color: var(--hipatec-color-danger); }
   }
+
+  .field-hint { color: #7b59b8; display: block; font-size: 12px; margin: 4px 4px 0; }
+
 }
 
 
 .btn-register {
   width: 100%;
   height: 46px;
+  min-height: 46px;
   background: #472b7a;
   color: #ffffff;
   border: none;
@@ -153,6 +168,7 @@ main {
   text-align: left;
 
   .footer-link {
+    display: inline-flex; align-items: center; min-height: max(44px, var(--hipatec-target-min));
     font-family: 'Roboto', sans-serif;
     color: #472b7a;
     font-size: 12px;
@@ -161,13 +177,18 @@ main {
 
     &:hover {
       color: #472b7a;
-      text-decoration: underline;
+      text-decoration: none;
     }
   }
 }
 
+.mentor-approval { color: var(--hipatec-color-brand); font-size: 14px; line-height: 1.5; margin: -12px 0 24px; }
+.mobile-logo { display: none; }
+
 @media (max-width: 768px) {
   .container { min-height: 100dvh; height: auto; overflow-y: auto; }
+  .mobile-logo { display: block; align-self: center; margin-bottom: 24px; }
+  .mobile-logo img { display: block; width: 180px; height: auto; }
   .panel-left {
     display: none;
   }

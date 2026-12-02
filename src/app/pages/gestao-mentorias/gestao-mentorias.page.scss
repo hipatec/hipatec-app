@@ -1,3 +1,4 @@
+@use '../../../theme/decision-actions' as decisions;
 ion-content{--background:linear-gradient(135deg,#fff8df,#fff 58%,#e4d8f4)}.management-shell{width:min(1080px,calc(100% - 32px));margin:auto;padding:38px 0}.eyebrow{color:#7b59b8;font-size:12px;font-weight:700;letter-spacing:.14em}.management-shell h1{color:#472b7a;font-size:34px;margin:8px 0}.subtitle{color:#6d637c}.management-summary{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:26px 0}.management-summary article{padding:20px;border:1px solid #ded6eb;border-radius:10px;background:#fff}.management-summary strong{display:block;color:#472b7a;font-size:28px}.management-summary span{color:#6d637c}.toolbar{display:flex;align-items:center;justify-content:space-between;margin:30px 0 16px}.toolbar h2{color:#472b7a}.content-list{display:grid;gap:14px}.content-card{display:grid;grid-template-columns:130px 1fr auto;gap:18px;align-items:center;padding:16px;border:1px solid #ded6eb;border-radius:10px;background:#fff}.cover{height:100px;background:#eee8f7;border-radius:7px}.content-card h3{margin:6px 0;color:#302741}.content-card p{margin:0 0 8px;color:#6d637c}.content-card small{color:#827990}.status{color:#7b59b8;font-size:11px;font-weight:700;text-transform:uppercase}.content-card ion-button{--color:#472b7a;--border-color:#472b7a;text-transform:none}/* The Ionic overlay owns positioning, dismissal and focus containment. */
 .content-create-button {
   min-height: 44px;
@@ -40,3 +41,32 @@ ion-popover {
   outline-offset: var(--hipatec-focus-offset);
 }
 @media(max-width:650px){.management-summary{grid-template-columns:1fr}.content-card{grid-template-columns:1fr}.cover{height:120px}.toolbar{align-items:flex-start;flex-direction:column;gap:10px}}
+.mentoria-edicao { display: grid; gap: .75rem; margin-block: 2rem; max-width: 48rem; }
+.mentoria-edicao input, .mentoria-edicao textarea, .mentoria-edicao select { font: inherit; padding: .75rem; width: 100%; min-width: 0; border: 1px solid var(--hipatec-border, #ccc); border-radius: 8px; }
+.mentoria-edicao textarea { min-height: 8rem; }
+.encontro-ao-vivo { display: grid; gap: .75rem; margin: 0; padding: var(--hipatec-space-4, 1rem); border: 1px solid var(--hipatec-color-border, #ded6eb); border-radius: var(--hipatec-radius-md, 10px); }
+.encontro-ao-vivo legend { padding-inline: .25rem; font-weight: 700; color: var(--hipatec-color-brand); }
+.mentoria-edicao .nota { margin: 0; color: var(--hipatec-color-text-muted); }
+#encontro-problema:empty { display: none; }
+.content-card > div { min-width: 0; overflow-wrap: anywhere; }
+.management-shell button { min-height: 44px; white-space: normal; }
+
+.mentoria-edicao { max-width: 840px; margin: var(--hipatec-space-5) auto; padding: var(--hipatec-space-5); background: var(--hipatec-color-surface); border-radius: var(--hipatec-radius-md); box-shadow: var(--hipatec-shadow-card); }
+.mentoria-edicao > div:last-child { display: flex; flex-wrap: wrap; gap: var(--hipatec-space-3); margin-top: var(--hipatec-space-2); }
+.mentoria-edicao :focus-visible { outline: var(--hipatec-focus-width) solid var(--hipatec-focus-ring); outline-offset: var(--hipatec-focus-offset); }
+@media (max-width: 600px) { .mentoria-edicao { padding: var(--hipatec-space-3); } }
+
+.content-card { grid-template-columns:160px minmax(0,1fr) 210px; }
+.content-cover { width:100%; border-radius:7px; }
+.content-type { display:flex; align-items:center; gap:8px; color:var(--hipatec-color-brand); font-size:12px; font-weight:700; text-transform:uppercase; }
+.content-type ion-icon { font-size:20px; }
+.content-card .status { display:inline-block; margin-bottom:8px; color:var(--hipatec-color-text-muted); font-weight:400; text-transform:none; }
+.content-card .content-meta { margin:0; font-size:13px; line-height:1.5; }
+.content-actions { display:grid; gap:8px; }
+.content-actions a { text-decoration:none; text-align:center; }
+.content-actions :focus-visible { outline:var(--hipatec-focus-width) solid var(--hipatec-focus-ring); outline-offset:var(--hipatec-focus-offset); }
+@media(max-width:650px) { .content-card { grid-template-columns:1fr; } .content-cover { max-width:320px; } .content-actions { justify-items:start; } }
+
+.mentoria-edicao > p[role=status]:empty { display: none; }
+
+.mentoria-edicao > div:last-child { @include decisions.group; }

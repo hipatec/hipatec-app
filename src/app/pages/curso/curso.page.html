@@ -1,0 +1,145 @@
+<ion-content>
+ <main class="curso-shell">
+  <nav class="curso-retornos" aria-label="Navegação do curso">
+  <a class="voltar" [routerLink]="destinoOrigem"><ion-icon name="chevron-back-outline" aria-hidden="true"></ion-icon>{{ rotuloRetorno }}</a>
+  </nav>
+  <p *ngIf="carregando" role="status">Carregando curso…</p>
+  <!-- Avisos ficam junto da ação: no topo sem curso, acima do estudo, ou na barra de salvar do editor. -->
+  <ng-template #avisos><app-feedback-notice [mensagem]="erro" [erro]="true" /></ng-template>
+  <ng-container *ngIf="!curso" [ngTemplateOutlet]="avisos"></ng-container>
+  <button *ngIf="!curso && erro && !acessoNegado" type="button" (click)="carregar()">Tentar novamente</button>
+  <section *ngIf="cancelada || acessoNegado" class="acesso-curso">
+   <p *ngIf="cancelada">Seu progresso foi mantido. Na apresentação, você pode conferir a disponibilidade e se inscrever novamente.</p>
+   <a #apresentacao class="acesso-apresentacao hipatec-btn-primary" [routerLink]="['/explorar/cursos', routeId]" [queryParams]="{origem}">Ir para apresentação do curso</a>
+  </section>
+  <ng-container *ngIf="curso as c">
+   <header class="curso-cabecalho" [class.curso-cabecalho-estudo]="!modoGestao" [class.curso-cabecalho-editor]="modoGestao && !!edicao">
+    <div class="curso-titulo">
+      <h1>{{ c.titulo }}</h1>
+      <app-course-options *ngIf="!modoGestao" [cursoId]="c.id" [origem]="origem" [podeCancelar]="podeCancelarInscricao" [ocupado]="ocupado || materialPendente" (cancelar)="cancelarInscricao()" />
+    </div>
+    <p class="descricao">{{ (c.descricao || '').trim() || 'Descrição ainda não informada.' }}</p>
+    <p *ngIf="c.inscrita" role="status">Você já está inscrita neste curso.</p>
+    <p class="meta">{{ c.publicado ? 'Publicado' : 'Rascunho · indisponível para estudo' }} · {{ c.modulos.length }} {{ c.modulos.length === 1 ? 'módulo' : 'módulos' }} · {{ c.totalAulas }} {{ c.totalAulas === 1 ? 'aula' : 'aulas' }}</p>
+    <div *ngIf="c.inscrita" class="progresso">
+     <label for="progresso-curso">{{ c.concluidas }} de {{ c.totalAulas }} aulas concluídas<strong *ngIf="c.totalAulas > 0 && c.concluidas === c.totalAulas"> · Curso concluído</strong></label>
+     <progress id="progresso-curso" [max]="c.totalAulas || 1" [value]="c.concluidas"></progress>
+    </div>
+    <button *ngIf="!modoGestao && c.inscrita && podeEstudar && aula" type="button" class="primario" (click)="continuarAula()">Continuar aula · {{ aula.titulo }}</button>
+    <div class="acoes">
+     <button *ngIf="modoGestao && c.dona && !edicao" type="button" class="primario" (click)="editar()">Editar módulos e aulas</button>
+    </div>
+   </header>
+   <div *ngIf="!edicao" class="avisos">
+    <ng-container [ngTemplateOutlet]="avisos"></ng-container>
+    <button *ngIf="erro" type="button" [disabled]="ocupado || carregando" (click)="carregar()">Recarregar conteúdo do curso</button>
+   </div>
+
+  </ng-container>
+   <form *ngIf="edicao as e" #form="ngForm" (ngSubmit)="salvar()" class="editor">
+    <h2>Editar curso</h2>
+    <app-capa-editor tipo="Curso" [id]="e.id!" [versao]="e.versao!" [revisao]="e.capaRevisao" [bloqueada]="ocupado || conflito" (ocupacao)="capaOcupada = $event" (atualizada)="capaAtualizada($event)" (pendencia)="capaPendente($event)" />
+    <section *ngIf="conflito" aria-label="Conciliar edição">
+      <p>Seus campos continuam abaixo. Confira a versão salva antes de continuar.</p>
+      <button type="button" [disabled]="materialPendente || capaOcupada || carregando" (click)="carregar()">Conferir versão salva</button>
+      <p *ngIf="baseNova as nova">Versão salva {{ nova.versao }}: {{ nova.titulo }}</p>
+      <button *ngIf="baseNova" type="button" [disabled]="materialPendente || capaOcupada || carregando" (click)="reconciliar()">Editar versão salva e guardar rascunho para consulta</button>
+    </section>
+    <details *ngFor="let rascunho of rascunhos; let i = index" class="rascunho-preservado">
+      <summary>Rascunho local preservado {{ i + 1 }}</summary>
+      <p>O formulário usa a versão salva no servidor. Copie apenas as alterações que deseja reaplicar. Esta cópia fica disponível enquanto você permanece neste editor.</p>
+      <textarea readonly [value]="rascunho" [attr.aria-label]="'Rascunho local preservado ' + (i + 1)" rows="12"></textarea>
+    </details>
+    <p class="nota">Alterar o tipo, texto ou link de uma aula pede nova conclusão às estudantes. Reordenar ou renomear preserva o progresso.</p>
+    <fieldset [disabled]="ocupado">
+     <div class="dados-curso">
+      <label>Título do curso<input name="titulo" [(ngModel)]="e.titulo" required maxlength="160"></label>
+      <label>Descrição<textarea name="descricao" [(ngModel)]="e.descricao" maxlength="4000"></textarea></label>
+     </div>
+     <h3 class="secao-programa">Programa · {{ e.modulos.length }} {{ e.modulos.length === 1 ? 'módulo' : 'módulos' }}</h3>
+     <p *ngIf="!e.modulos.length" class="nota">Adicione um módulo e as aulas dele. Para publicar, o curso precisa de ao menos uma aula e nenhum módulo vazio.</p>
+     <section *ngFor="let m of e.modulos; let mi = index" class="modulo-editor" [attr.aria-labelledby]="'modulo-titulo-' + mi">
+      <div class="modulo-topo">
+       <h4 [id]="'modulo-titulo-' + mi">Módulo {{ mi + 1 }}<span> · {{ m.aulas.length }} {{ m.aulas.length === 1 ? 'aula' : 'aulas' }}</span></h4>
+       <div class="acoes compactas">
+        <button type="button" [disabled]="mi === 0" (click)="mover(e.modulos, mi, -1)" [attr.aria-label]="'Subir módulo ' + (mi + 1)">Subir</button>
+        <button type="button" [disabled]="mi === e.modulos.length - 1" (click)="mover(e.modulos, mi, 1)" [attr.aria-label]="'Descer módulo ' + (mi + 1)">Descer</button>
+        <button type="button" class="perigo" (click)="remover(e.modulos, mi)" [attr.aria-label]="'Remover módulo ' + (mi + 1)">Remover</button>
+       </div>
+      </div>
+      <label>Título do módulo<input [name]="'modulo-' + chave(m)" [(ngModel)]="m.titulo" required maxlength="160"></label>
+      <p *ngIf="!m.aulas.length" class="nota">Módulo sem aulas: adicione ao menos uma antes de publicar.</p>
+      <ol class="aulas-editor">
+       <li *ngFor="let a of m.aulas; let ai = index" class="aula-editor">
+        <div class="modulo-topo">
+         <h5>Aula {{ mi + 1 }}.{{ ai + 1 }}</h5>
+         <div class="acoes compactas">
+          <button type="button" [disabled]="ai === 0" (click)="mover(m.aulas, ai, -1)" [attr.aria-label]="'Subir aula ' + (mi + 1) + '.' + (ai + 1)">Subir</button>
+          <button type="button" [disabled]="ai === m.aulas.length - 1" (click)="mover(m.aulas, ai, 1)" [attr.aria-label]="'Descer aula ' + (mi + 1) + '.' + (ai + 1)">Descer</button>
+          <button type="button" class="perigo" (click)="remover(m.aulas, ai)" [attr.aria-label]="'Remover aula ' + (mi + 1) + '.' + (ai + 1)">Remover</button>
+         </div>
+        </div>
+        <p *ngIf="materialExternoLegado(a)" class="nota">Para mostrar este material aqui, peça à equipe uma versão PDF ou MP4 da biblioteca interna. O link atual abre em outra aba e pode exigir acesso próprio; mantenha-o até a versão interna estar disponível.</p>
+        <app-aula-campos [aula]="a" [chave]="chave(a)" [ocupado]="ocupado" [cursoId]="e.id" [versao]="e.versao" />
+       </li>
+      </ol>
+      <button type="button" [disabled]="m.aulas.length >= 100" (click)="adicionarAula(m)">Adicionar aula ao módulo {{ mi + 1 }}</button>
+     </section>
+     <button type="button" class="adicionar-modulo" [disabled]="e.modulos.length >= 30" (click)="modulo()">Adicionar módulo</button>
+     <div class="publicar">
+      <label class="publicacao"><input type="checkbox" name="publicado" [(ngModel)]="e.publicado"> Disponibilizar curso para inscrições e estudo</label>
+      <p class="nota">Desmarcar mantém inscrições e progresso, mas suspende o acesso às aulas.</p>
+     </div>
+     <div class="barra-salvar"><p *ngIf="materialPendente" role="status">Conclua ou remova a seleção do arquivo antes de salvar ou sair.</p><p role="status" aria-live="polite" aria-atomic="true">{{ capaOcupada ? 'Salvando e conferindo capa. Aguarde para salvar o conteúdo ou sair.' : '' }}</p><ng-container [ngTemplateOutlet]="avisos"></ng-container><div class="acoes"><button type="submit" class="primario" [disabled]="materialPendente || capaOcupada || conflito || form.invalid || !edicaoValida || ocupado">{{ ocupado ? 'Salvando…' : 'Salvar curso' }}</button><button type="button" [disabled]="materialPendente || capaOcupada || ocupado" (click)="cancelarEdicao()">Cancelar edição</button><a [routerLink]="['/aprendizado/cursos', e.id]" [queryParams]="{origem}" target="_blank" rel="noopener">Conferir versão salva em outra aba</a></div></div>
+    </fieldset>
+   </form>
+  <ng-container *ngIf="curso as c">
+   <div *ngIf="!edicao" class="estudo">
+    <details class="programa" [open]="programaAberto" (toggle)="programaAberto = $any($event.target).open">
+     <summary><ion-icon name="list-outline" aria-hidden="true"></ion-icon><span>Programa do curso</span><small *ngIf="c.inscrita">{{ c.concluidas }}/{{ c.totalAulas }}</small><ion-icon class="seta" name="chevron-down-outline" aria-hidden="true"></ion-icon></summary>
+     <nav aria-label="Programa do curso">
+      <section *ngFor="let m of c.modulos; let mi = index" class="modulo">
+       <h2>{{ mi + 1 }}. {{ m.titulo }}<small *ngIf="c.inscrita">{{ concluidasNo(m) }}/{{ m.aulas.length }}</small></h2>
+       <ol>
+        <li *ngFor="let a of m.aulas">
+         <button *ngIf="podeEstudar; else soTitulo" type="button" [attr.aria-current]="a.id === aulaId ? 'step' : null" (click)="abrirAula(a.id)">
+          <ion-icon *ngIf="c.inscrita" [name]="a.concluida ? 'checkmark-circle' : 'ellipse-outline'" [class.feita]="a.concluida" aria-hidden="true"></ion-icon>
+          <span>{{ a.titulo }}</span><span *ngIf="a.concluida" class="hipatec-visually-hidden"> (concluída)</span>
+         </button>
+         <ng-template #soTitulo><span class="aula-bloqueada">{{ a.titulo }}</span></ng-template>
+        </li>
+       </ol>
+      </section>
+      <p *ngIf="!c.modulos.length" class="nota">{{ c.dona ? 'Adicione módulos e aulas para publicar este curso.' : 'Este curso ainda não tem aulas.' }}</p>
+     </nav>
+    </details>
+
+    <article *ngIf="aula as a" class="aula" aria-labelledby="titulo-aula">
+     <h2 class="hipatec-reading-focus" id="titulo-aula" #tituloAula tabindex="-1">{{ a.titulo }}</h2>
+     <p class="meta">{{ moduloAtual?.titulo }} · Aula {{ indice + 1 }} de {{ aulas.length }}<ng-container *ngIf="c.inscrita && a.concluida"> · Concluída</ng-container></p>
+     <ng-container *ngIf="podeEstudar; else semAcesso">
+      <ng-container *ngIf="conteudoDisponivel; else indisponivel">
+       <div *ngIf="a.tipo === 'TEXTO' || a.tipo === 'LEGADO' || !a.tipo" class="texto-aula">{{ a.texto }}</div>
+       <app-material-viewer (acessoNegado)="perderAcesso()" *ngIf="(a.tipo === 'PDF' || a.tipo === 'VIDEO') && !materialExternoLegado(a)" [aula]="a" [cursoId]="c.id" (disponivel)="materialPronto = $event; conteudoConferido = false" />
+       <ng-container *ngIf="a.tipo === 'LEGADO' || !a.tipo || materialExternoLegado(a)">
+        <p *ngIf="materialExternoLegado(a)" role="status">Este material abre em nova aba, sem visualização interna. Pode exigir acesso próprio. Se não conseguir estudar, peça à mentora uma versão da biblioteca interna e não confirme o estudo.</p>
+        <p *ngIf="linkSeguro(a.link) as url"><a [href]="url" target="_blank" rel="noopener noreferrer">Abrir material (nova aba)</a></p>
+       </ng-container>
+       <label class="publicacao" *ngIf="a.link?.trim() && c.inscrita && !a.concluida"><input type="checkbox" [(ngModel)]="conteudoConferido" [disabled]="ocupado || ((a.tipo === 'PDF' || a.tipo === 'VIDEO') && !materialExternoLegado(a) && !materialPronto)"> Consegui acessar e estudar o material</label>
+      </ng-container>
+      <ng-template #indisponivel><p role="status">Conteúdo indisponível. Peça à mentora que revise esta aula. Nenhuma conclusão foi registrada.</p></ng-template>
+      <p *ngIf="podeEstudar && c.publicado && conteudoDisponivel && c.inscrita && !a.concluida && !podeConcluir" id="motivo-conclusao" role="status">{{ motivoConclusao }}</p>
+      <div class="acoes concluir" *ngIf="c.inscrita && c.publicado">
+       <button type="button" class="primario" [attr.aria-describedby]="conteudoDisponivel && !a.concluida && !podeConcluir ? 'motivo-conclusao' : null" [disabled]="ocupado || a.concluida || !podeConcluir" (click)="concluir()">{{ a.concluida ? 'Aula concluída' : ocupado ? 'Registrando…' : 'Marcar aula como concluída' }}</button>
+      </div>
+      <nav class="aula-navegacao" aria-label="Navegar entre aulas">
+       <button type="button" [disabled]="indice <= 0" (click)="abrirAula(aulas[indice - 1]?.id)"><ion-icon name="chevron-back-outline" aria-hidden="true"></ion-icon>Aula anterior</button>
+       <button type="button" [disabled]="indice >= aulas.length - 1" (click)="abrirAula(aulas[indice + 1]?.id)">Próxima aula<ion-icon name="chevron-forward-outline" aria-hidden="true"></ion-icon></button>
+      </nav>
+     </ng-container>
+     <ng-template #semAcesso><p class="nota">{{ c.inscrita ? 'Este curso está temporariamente indisponível. Sua inscrição e seu progresso foram mantidos.' : 'Inscreva-se para acessar o conteúdo e registrar seu progresso.' }}</p></ng-template>
+    </article>
+   </div>
+  </ng-container>
+ </main>
+</ion-content>

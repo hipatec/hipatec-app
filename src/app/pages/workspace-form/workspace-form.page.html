@@ -4,26 +4,31 @@
 
     <section class="form-card" aria-labelledby="form-title">
       <div class="form-heading">
-        <span class="eyebrow">Hipatec</span>
+        <img class="form-logo" src="assets/logo_roxo.png" alt="Hipatec" width="32" height="32">
         <h1 id="form-title">{{ config.title }}</h1>
         <p>{{ config.subtitle }}</p>
       </div>
 
-      <p *ngIf="loading" role="status">Carregando seus dados…</p>
-      <div *ngIf="mode === 'settings' && !loading && !loaded" role="alert">
-        <p>{{ formError }}</p><button type="button" (click)="carregarConfiguracoes()">Tentar novamente</button>
-      </div>
-      <form *ngIf="mode !== 'settings' || loaded" (ngSubmit)="save()" #workspaceForm="ngForm">
+      <form (ngSubmit)="save()" #workspaceForm="ngForm">
         <div class="fields-grid">
           <ng-container *ngFor="let field of config.fields">
-            <div class="field" [class.field-wide]="field.type === 'textarea'" *ngIf="campoVisivel(field)">
+            <div class="field" [class.field-wide]="field.type === 'textarea' && field.key !== 'url'" *ngIf="campoVisivel(field)">
             <label [for]="field.key">{{ field.label }}<strong *ngIf="field.required"> *</strong></label>
-            <textarea [id]="field.key" *ngIf="field.type === 'textarea'" [name]="field.key" [attr.name]="field.key" [(ngModel)]="form[field.key]" (ngModelChange)="onFieldChange(field.key, $event)" [placeholder]="field.placeholder || ''" [required]="field.required || false" rows="5"></textarea>
-            <select [id]="field.key" *ngIf="field.type === 'select'" [name]="field.key" [attr.name]="field.key" [(ngModel)]="form[field.key]" (ngModelChange)="onFieldChange(field.key, $event)" [required]="field.required || false" [disabled]="(field.key === 'estado' || field.key === 'cidade') && !form[field.key === 'estado' ? 'pais' : 'estado']">
+            <textarea [attr.aria-invalid]="field.key === 'url' && erroUrl ? true : null" [id]="field.key" *ngIf="field.type === 'textarea'" [name]="field.key" [attr.name]="field.key" [(ngModel)]="form[field.key]" (ngModelChange)="onFieldChange(field.key, $event)" [placeholder]="field.placeholder || ''" [required]="field.required || false" [disabled]="saving || loading" [rows]="field.key === 'url' ? 2 : 5" [attr.maxlength]="field.key === 'url' ? 1000 : null" [attr.aria-describedby]="field.key === 'url' && erroUrl ? 'formulario-erro' : null"></textarea>
+            <select [id]="field.key" *ngIf="field.type === 'select' && !manual[field.key]" [name]="field.key" [attr.name]="field.key" [(ngModel)]="form[field.key]" (ngModelChange)="onFieldChange(field.key, $event)" [required]="field.required || false" [disabled]="saving || loading">
               <option value="">Selecione uma opção</option>
               <option *ngFor="let option of optionsFor(field)" [value]="option">{{ option }}</option>
             </select>
-            <input [id]="field.key" *ngIf="field.type !== 'password' && field.type !== 'textarea' && field.type !== 'select'" [type]="field.type || 'text'" [name]="field.key" [attr.name]="field.key" [(ngModel)]="form[field.key]" (ngModelChange)="onFieldChange(field.key, $event)" [placeholder]="field.placeholder || ''" [required]="field.required || false" />
+            <ng-container *ngIf="mode === 'job' && localidade(field.key)">
+              <input *ngIf="manual[field.key]" [id]="field.key" [name]="field.key" [(ngModel)]="form[field.key]" (ngModelChange)="onFieldChange(field.key, $event)" maxlength="100" [required]="field.required || false" [disabled]="saving || loading" />
+              <button type="button" class="location-mode" [attr.aria-controls]="field.key" [attr.aria-label]="(manual[field.key] ? 'Escolher da lista: ' : 'Digitar não listado: ') + field.label" [attr.aria-pressed]="manual[field.key] || false" (click)="alternarManual(field.key)">{{ manual[field.key] ? 'Escolher da lista' : 'Digitar não listado' }}</button>
+              <span *ngIf="carregandoLocalidade[field.key]" role="status">Carregando opções…</span>
+            </ng-container>
+            <div *ngIf="errosLocalidade[field.key]" class="form-error" role="alert">
+              {{ errosLocalidade[field.key] }}
+              <button type="button" [attr.data-location-retry]="field.key" [disabled]="carregandoLocalidade[field.key]" (click)="repetirLocalidade(field.key)">Tentar novamente</button>
+            </div>
+            <input [id]="field.key" *ngIf="field.type !== 'password' && field.type !== 'textarea' && field.type !== 'select'" [disabled]="saving || loading" [type]="field.type || 'text'" [attr.maxlength]="field.key === 'url' ? 1000 : null" [attr.aria-describedby]="field.key === 'url' && erroUrl ? 'formulario-erro' : null" [name]="field.key" [attr.name]="field.key" [(ngModel)]="form[field.key]" (ngModelChange)="onFieldChange(field.key, $event)" [placeholder]="field.placeholder || ''" [required]="field.required || false" />
             <app-password-field *ngIf="field.type === 'password'">
               <input [id]="field.key" type="password" [name]="field.key" [attr.name]="field.key" [(ngModel)]="form[field.key]" (ngModelChange)="onFieldChange(field.key, $event)" [placeholder]="field.placeholder || ''" autocomplete="new-password" [disabled]="saving" />
             </app-password-field>
@@ -31,21 +36,14 @@
           </ng-container>
         </div>
 
-        <p class="form-error" *ngIf="formError" role="alert">{{ formError }}</p>
+        <p *ngIf="mode === 'job'"><small>Localidades: <a href="https://www.geonames.org/">GeoNames</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>; Brasil: IBGE. A lista pode estar incompleta; você pode digitar os nomes.</small></p>
+        <p id="formulario-erro" class="form-error" *ngIf="formError" role="alert">{{ formError }}</p>
 
-        <p *ngIf="saved" role="status">{{ mode === 'settings' ? 'Dados confirmados pelo servidor.' : 'Rascunho salvo apenas neste navegador. Não foi enviado ao servidor.' }}</p>
         <div class="form-actions">
           <button type="button" class="button-secondary" (click)="cancelar()">Cancelar</button>
-          <button type="submit" class="button-primary" [disabled]="workspaceForm.invalid || saving || loading">{{ saving ? 'Salvando…' : 'Salvar' }}</button>
+          <button type="submit" class="button-primary" [disabled]="workspaceForm.invalid || saving || loading || (mode === 'job' && (!podeEditar || !podePublicarConteudo))">{{ saving ? 'Salvando…' : 'Salvar' }}</button>
         </div>
 
-        <div class="danger-zone" *ngIf="mode === 'settings'">
-          <div>
-            <h2>Excluir conta</h2>
-            <p>A exclusão pela aplicação ainda não está disponível. Sua conta permanece ativa.</p>
-          </div>
-          <button type="button" class="button-danger" (click)="excluirConta()">Excluir conta</button>
-        </div>
       </form>
     </section>
   </main>

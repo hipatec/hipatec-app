@@ -1,6 +1,4 @@
-
-<ion-content class="gradient-bg">
-<app-feedback-notice [mensagem]="aviso" />
+<ion-content>
   <div class="main-layout-wrapper">
 
     <div class="header-container">
@@ -16,18 +14,20 @@
             <app-avatar class="profile-avatar" [src]="perfil?.pfp" [nome]="perfil?.nome" [alt]="'Foto de ' + (perfil?.nome || 'Usuário')" />
           </div>
 
-          <button type="button" class="btn-edit-profile" [class.following]="seguindoPerfil" [disabled]="isPublicProfile && (alterandoSeguimento || seguindoPerfil === null)" (click)="isPublicProfile ? alternarSeguimento() : editProfile()">
-            {{ isPublicProfile ? (seguindoPerfil ? 'Seguindo' : 'Seguir') : 'Editar perfil' }}
-          </button>
+          <div class="profile-actions">
+            <button type="button" class="btn-edit-profile" [class.following]="seguindoPerfil" [disabled]="!perfil || (isPublicProfile && alterandoSeguimento)" (click)="isPublicProfile ? alternarSeguimento() : editProfile()">
+              {{ isPublicProfile ? (seguindoPerfil === null ? 'Verificar' : (seguindoPerfil ? 'Seguindo' : 'Seguir')) : 'Editar perfil' }}
+            </button>
+          </div>
 
           <div class="profile-details">
             <div class="user-meta">
-              <h2 class="user-name">{{ perfil?.nome || 'Carregando...' }}</h2>
+              <h2 class="user-name">{{ perfil?.nome || (carregandoPerfil ? 'Carregando...' : 'Perfil indisponível') }}</h2>
               <p class="user-username">@{{ perfil?.usuario || 'usuario' }}</p>
-              <p class="user-role">{{ userRole }} - IFSP Pirituba</p>
+              <p class="user-role" *ngIf="userRole">{{ userRole === 'mentoras' ? 'Mentora' : 'Estudante' }} · IFSP Pirituba</p>
             </div>
 
-            <p class="user-bio">{{ perfil?.biografia || 'Nenhuma biografia informada.' }}</p>
+            <p class="user-bio" [class.vazia]="!perfil?.biografia">{{ perfil?.biografia || 'Nenhuma biografia informada.' }}</p>
 
             <div class="profile-summary-row">
               <div class="profile-stats">
@@ -48,8 +48,8 @@
           </div>
         </div>
 
-        <p *ngIf="erroSeguimento" role="alert">{{ erroSeguimento }}</p>
-<app-edit-profile-modal
+        <p *ngIf="erroSeguimento" class="erro-seguimento hipatec-state-error" role="alert">{{ erroSeguimento }}</p>
+        <app-edit-profile-modal
           [show]="showEditModal" [saving]="isSaving" [erro]="erroSalvarPerfil"
           [perfil]="perfil"
           (closed)="showEditModal = false"
@@ -64,16 +64,22 @@
       </header>
     </div>
 
-    <div class="feed-container" *ngIf="profileTab === 'posts'">
+    <div class="feed-container" *ngIf="erroPerfil || carregandoPosts || erroPosts">
+      <div class="hipatec-state hipatec-state-error" *ngIf="erroPerfil" role="alert">{{ erroPerfil }}
+        <button type="button" (click)="ionViewWillEnter()">Tentar novamente</button>
+      </div>
       <div class="hipatec-state" *ngIf="carregandoPosts" role="status" aria-live="polite">Carregando publicações...</div>
       <div class="hipatec-state hipatec-state-error" *ngIf="!carregandoPosts && erroPosts" role="alert">
         {{ erroPosts }}
         <button type="button" class="hipatec-state-retry" (click)="recarregarPosts()">Tentar novamente</button>
       </div>
-      <div class="hipatec-state" *ngIf="!carregandoPosts && !erroPosts && posts.length === 0">
+    </div>
+
+    <div class="feed-container" *ngIf="profileTab === 'posts'">
+      <div class="hipatec-state" *ngIf="perfil && !carregandoPosts && !erroPosts && posts.length === 0">
         {{ isPublicProfile ? 'Este perfil ainda não publicou nada.' : 'Você ainda não publicou nada.' }}
       </div>
-      <div class="post-card" *ngFor="let post of posts" role="article" tabindex="0" (click)="abrirPublicacao(post, $event)" (keydown.enter)="abrirPublicacao(post, $event)">
+      <div class="post-card" [appListaPosicao]="'post-' + post.id" *ngFor="let post of posts" role="article" tabindex="0" (click)="abrirPublicacao(post, $event)" (keydown.enter)="abrirPublicacao(post, $event)">
         <app-post-author-header class="post-header" [autor]="post.autor || perfil?.nome" [avatar]="post.avatar" [funcao]="post.autorRole || userRole" [tempo]="post.tempo" (autorClick)="abrirPerfilAutor(post, $event)">
           <button type="button" role="menuitem" class="hipatec-menu-item" *ngIf="canEditPost(post)" (click)="editarPost(post)">
             <ion-icon name="pencil" aria-hidden="true"></ion-icon>
@@ -100,7 +106,7 @@
     </div>
 
     <div class="feed-container reposts-feed" *ngIf="profileTab === 'reposts'">
-      <div class="post-card" *ngFor="let repost of reposts" role="article" tabindex="0" (click)="abrirPublicacao(repost, $event)" (keydown.enter)="abrirPublicacao(repost, $event)">
+      <div class="post-card" [appListaPosicao]="'post-' + repost.id" *ngFor="let repost of reposts" role="article" tabindex="0" (click)="abrirPublicacao(repost, $event)" (keydown.enter)="abrirPublicacao(repost, $event)">
         <div class="repost-status" role="img" aria-label="Você republicou esta publicação"><ion-icon name="repeat-outline" aria-hidden="true"></ion-icon></div>
         <app-post-author-header class="post-header" [menu]="false" [autor]="repost.autor || repost.repostOriginal?.autor" [avatar]="repost.avatar" [funcao]="repost.autorRole || repost.repostOriginal?.autorRole || 'estudantes'" [tempo]="repost.tempo" (autorClick)="abrirPerfilAutor(repost, $event)" />
         <div class="post-body post-open-area" role="button" tabindex="0" (click)="abrirComentario(repost)" (keydown.enter)="abrirComentario(repost)"><app-post-content [post]="repost" /></div>
@@ -111,11 +117,10 @@
           (repostar)="repostar(repost)"
           (repostarComComentario)="repostar(repost, true)" />
       </div>
-      <div class="hipatec-state" *ngIf="reposts.length === 0">Nenhuma publicação republicada.</div>
+      <div class="hipatec-state" *ngIf="perfil && !carregandoPosts && !erroPosts && reposts.length === 0">Nenhuma publicação republicada.</div>
     </div>
 
   <button *ngIf="!isPublicProfile" type="button" class="create-post-button profile-create-post" aria-label="Criar publicação" (click)="abrirModalPost()">+</button>
 
   </div>
-<p *ngIf="erroSeguimento" role="alert">{{ erroSeguimento }}</p>
 </ion-content>

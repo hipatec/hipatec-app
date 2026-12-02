@@ -1,24 +1,25 @@
 <ion-header class="ion-no-border">
   <ion-toolbar>
+    <h2 [id]="tituloId" class="composer-title">{{ modoRepost ? 'Republicar com comentário' : 'Comentar publicação' }}</h2>
     <ion-buttons slot="end">
       <ion-button (click)="fechar()" aria-label="Fechar">
         <ion-icon name="close" slot="icon-only" aria-hidden="true"></ion-icon>
       </ion-button>
     </ion-buttons>
-    <ion-title *ngIf="!modoRepost" class="draft-title">Publicação</ion-title>
   </ion-toolbar>
 </ion-header>
 
 <ion-content class="ion-padding">
-  <div class="replying-to" *ngIf="!modoRepost">
-    {{ postSelecionado?.repostOriginalId ? 'Comentários da publicação original' : 'Comentários da publicação' }}
+  <div *ngIf="identidade.erro" class="hipatec-state hipatec-state-error" role="alert">
+    {{ identidade.erro }}
+    <button type="button" data-identity-retry [disabled]="identidade.carregando" (click)="identidade.carregar()">Verificar identidade</button>
   </div>
 
   <div class="post-input-area repost-input" *ngIf="modoRepost">
     <app-avatar class="post-avatar" [src]="usuarioAtualFoto" [nome]="usuarioAtualNome" />
     <div class="composer-copy">
       <strong>{{ usuarioAtualNome }}</strong>
-      <textarea [(ngModel)]="texto" aria-label="Comentário da republicação" placeholder="Adicione um comentário à republicação…" rows="2" maxlength="500"></textarea>
+      <textarea appComposerFocus [(ngModel)]="texto" aria-label="Comentário da republicação" placeholder="Adicione um comentário à republicação…" rows="2" [attr.maxlength]="limiteTexto" aria-describedby="comment-count"></textarea>
     </div>
   </div>
 
@@ -32,40 +33,30 @@
 
   <p *ngIf="erro" role="alert">{{ erro }}</p>
   <p *ngIf="erroCarregamento" role="alert">{{ erroCarregamento }}</p>
-  <ng-container *ngIf="!modoRepost && postId">
-    <div class="comments-list" *ngIf="!carregando && comentarios.length > 0">
-    <article class="comment-item" *ngFor="let comentario of comentarios">
-      <app-avatar class="comment-avatar" [src]="comentario.autorFoto" [nome]="comentario.autorNome" />
-      <div class="comment-copy">
-        <strong>{{ comentario.autorNome }}</strong>
-        <p>{{ comentario.texto }}</p>
-      </div>
-    </article>
-  </div>
-  <p class="comments-state" *ngIf="carregando" role="status" aria-live="polite">Carregando comentários...</p>
-    <p class="comments-state" *ngIf="!carregando && !erroCarregamento && comentarios.length === 0">Ainda não há comentários.</p>
-  </ng-container>
-
   <div class="post-input-area" *ngIf="!modoRepost && postId">
     <app-avatar class="post-avatar" [src]="usuarioAtualFoto" [nome]="usuarioAtualNome" />
     <div class="composer-copy">
       <strong>{{ usuarioAtualNome }}</strong>
-      <textarea [(ngModel)]="texto" aria-label="Escreva um comentário" placeholder="Escreva um comentário…" rows="2" maxlength="500"></textarea>
+      <textarea appComposerFocus [(ngModel)]="texto" aria-label="Escreva um comentário" placeholder="Escreva um comentário…" rows="2" [attr.maxlength]="limiteTexto" aria-describedby="comment-count"></textarea>
     </div>
   </div>
+  <p id="comment-count" class="character-count" [class.over-limit]="texto.length > limiteTexto">{{ texto.length }} / {{ limiteTexto }}</p>
+  <p *ngIf="texto.length > limiteTexto" role="alert">Use até {{ limiteTexto }} caracteres.</p>
 </ion-content>
 
 <ion-footer class="ion-no-border">
   <ion-toolbar>
     <div class="post-actions-footer">
-      <div class="icons-group">
-        <ion-button fill="clear" class="icon-btn" aria-label="Anexos a comentários ainda não disponíveis" [disabled]="true">
-          <ion-icon name="image-outline" slot="icon-only" aria-hidden="true"></ion-icon>
-        </ion-button>
-      </div>
-      <button class="btn-submit-post hipatec-btn-primary" type="button" [disabled]="enviando || !texto.trim() || (!modoRepost && !postId)" (click)="enviar()">
-        {{ enviando ? 'Enviando…' : (modoRepost ? 'Republicar' : 'Comentar') }}
+      <app-comment-image-picker *ngIf="!modoRepost" [(arquivo)]="imagem" (preparandoChange)="preparandoImagem = $event" [disabled]="enviando">
+        <ng-container *ngTemplateOutlet="sendActions" />
+      </app-comment-image-picker>
+      <ng-container *ngIf="modoRepost"><ng-container *ngTemplateOutlet="sendActions" /></ng-container>
+      <ng-template #sendActions>
+      <button *ngIf="intencao.podeRepetir" type="button" [disabled]="enviando" (click)="enviar(true)">Repetir envio original</button>
+      <button class="btn-submit-post hipatec-btn-primary" type="button" [disabled]="enviando || preparandoImagem || (!intencao.pendente && texto.length > limiteTexto) || (!texto.trim() && !intencao.pendente) || (!modoRepost && !postId)" (click)="enviar()">
+        {{ enviando ? 'Enviando…' : (intencao.pendente ? 'Verificar envio anterior' : (modoRepost ? 'Republicar' : 'Comentar')) }}
       </button>
+      </ng-template>
     </div>
   </ion-toolbar>
 </ion-footer>

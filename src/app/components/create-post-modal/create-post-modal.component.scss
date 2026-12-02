@@ -25,18 +25,51 @@
     resize: none;
 
     &::placeholder { color: #483a61; }
-    &:focus-visible { outline-offset: 4px; }
+
   }
 }
 
 .post-actions-footer {
   align-items: center;
   display: flex;
+  flex-wrap: wrap;
+  gap: var(--hipatec-space-2);
   justify-content: space-between;
   width: 100%;
+
+  .image-picker {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
+    border: 0;
+    border-radius: var(--hipatec-radius-sm);
+    background: transparent;
+    color: var(--hipatec-color-brand);
+    font-size: 24px;
+    cursor: pointer;
+  }
+  .image-help { font-size: 12px; color: var(--hipatec-color-text-muted); }
+  .btn-submit-post { margin-inline-start: auto; }
 
   .icon-btn {
     --color: var(--hipatec-color-brand);
     margin: 0;
   }
+}
+
+.image-preview {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  overflow-wrap: anywhere;
+  img { width: 100%; max-height: 200px; object-fit: contain; }
+  span { min-width: 0; }
+}
+.image-picker:focus-visible, .image-preview button:focus-visible {
+  outline: 2px solid var(--hipatec-color-brand);
+  outline-offset: 3px;
 }

@@ -1,6 +1,6 @@
 import { Component, Input } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ModalController } from '@ionic/angular';
+import { ModalController } from '@ionic/angular/standalone';
 import { ModalShellComponent } from '../modal-shell/modal-shell.component';
 import { FeedbackNoticeComponent } from '../feedback-notice/feedback-notice.component';
 import { ContentModalFocusDirective } from './content-modal-focus.directive';
@@ -8,21 +8,7 @@ import { PostsService, mensagemErro } from '../../services/posts.service';
 @Component({ selector: 'app-report-modal', standalone: true,
   imports: [FormsModule, ModalShellComponent, FeedbackNoticeComponent, ContentModalFocusDirective],
   styleUrls: ['./content-form-modal.scss'],
-  template: `<app-modal-shell appContentModalFocus titulo="Denunciar conteúdo" (fechar)="fechar()">
-    <p>A denúncia será registrada para análise manual da moderação.</p>
-    <div class="content-form field"><label for="report-reason">Motivo</label>
-      <select id="report-reason" name="motivo" [(ngModel)]="motivo" [disabled]="estado.enviando" required>
-        <option value="">Selecione um motivo</option><option value="assedio">Assédio ou ataque</option>
-        <option value="discurso-odioso">Discurso de ódio</option><option value="spam">Spam ou fraude</option>
-        <option value="conteudo-inadequado">Conteúdo inadequado</option>
-      </select>
-    </div>
-    <app-feedback-notice [mensagem]="erro" [erro]="true" />
-    <div modalFooter class="content-actions">
-      <button class="hipatec-btn-secondary" type="button" [disabled]="estado.enviando" (click)="fechar()">Cancelar</button>
-      <button class="hipatec-btn-primary" type="button" [disabled]="!motivo || estado.enviando" (click)="enviar()">Enviar denúncia</button>
-    </div>
-  </app-modal-shell>` })
+  templateUrl: './report-modal.component.html' })
 export class ReportModalComponent {
   @Input() postId!: string | number;
   @Input() comentarioId?: string;
@@ -35,7 +21,12 @@ export class ReportModalComponent {
     this.estado.enviando = true; this.erro = '';
     this.posts.denunciar(this.postId, this.motivo, this.comentarioId).subscribe({
       next: resultado => { this.estado.enviando = false; void this.modais.dismiss(resultado, 'saved'); },
-      error: erro => { this.estado.enviando = false; this.erro = mensagemErro(erro); }
+      error: erro => {
+        this.estado.enviando = false;
+        this.erro = erro.status === 0 || erro.name === 'TimeoutError'
+          ? 'A denúncia pode ter sido registrada. Enviar de novo com o mesmo motivo é seguro e não cria duplicata.'
+          : mensagemErro(erro);
+      }
     });
   }
 }

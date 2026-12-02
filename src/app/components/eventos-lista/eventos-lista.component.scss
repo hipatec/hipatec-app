@@ -1,0 +1,49 @@
+@use '../../../theme/decision-actions' as decisions;
+
+.eventos { margin-block:2rem; overflow-wrap:anywhere; }
+.eventos > p, details p { color:var(--hipatec-color-text-muted); line-height:1.5; }
+section > h3 { color:var(--hipatec-color-brand); margin:28px 0 8px; font-size:20px; }
+.participacao-item { padding:16px 0; border-bottom:1px solid var(--hipatec-color-border); }
+h4 { font-size:18px; color:var(--hipatec-color-text); margin:0 0 8px; line-height:1.4; }
+.participacao-item p { margin:6px 0; line-height:1.5; }
+.evento-data time { font-weight:600; }
+.evento-data span { color:var(--hipatec-color-text-muted); }
+.eventos { color:var(--hipatec-color-text); }
+.eventos > h2 { color:var(--hipatec-color-brand); font-size:24px; }
+.evento-acoes { display:flex; flex-wrap:wrap; gap:8px; margin-block:12px; }
+button, summary { min-height:44px; white-space:normal; }
+summary { display:flex; align-items:center; cursor:pointer; color:var(--hipatec-color-brand); text-decoration: none; }
+form { display:flex; flex-wrap:wrap; align-items:center; gap:12px; margin-block:12px; }
+input, select { font:inherit; padding:10px; max-width:100%; min-height:44px; border:1px solid var(--hipatec-color-border); background:var(--hipatec-color-surface); color:var(--hipatec-color-text); border-radius:var(--hipatec-radius-sm); }
+input { width:8rem; }
+form p { flex-basis:100%; }
+@media(max-width:540px) { .evento-acoes { flex-direction:column; } form { align-items:stretch; flex-direction:column; } input { width:100%;box-sizing:border-box; } }
+
+.evento-modal-conteudo { margin:0;
+  .participacao-item { padding:0; border:0; }
+  .evento-metadados { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin:0 0 20px; }
+  .evento-metadados div { min-width:0; }
+  dt { display:flex; align-items:center; gap:8px; color:var(--hipatec-color-text-muted); font-size:13px; }
+  dt ion-icon { font-size:18px; flex-shrink:0; }
+  dd { margin:6px 0 0; line-height:1.5; }
+  dd small { display:block; color:var(--hipatec-color-text-muted); }
+  .evento-descricao { white-space:pre-line; }
+
+  .evento-vagas { border-block:1px solid var(--hipatec-color-border); margin-top:16px; padding-block:4px; }
+  .evento-vagas > summary { font-weight:600; text-decoration:none; }
+  .evento-ajuda { display:flex; flex-wrap:wrap; align-items:start; gap:8px 16px; margin-top:16px; font-size:13px; }
+  .evento-ajuda details { flex:1; min-width:180px; }
+  .evento-ajuda button { border-color:transparent; font-size:13px; }
+  @media(max-width:480px) { .evento-metadados { grid-template-columns:1fr; } }
+}
+
+.evento-cancelar { background:transparent; border-color:var(--hipatec-color-danger); color:var(--hipatec-color-danger); margin-inline-start:var(--hipatec-space-3); }
+@media(max-width:540px) { .evento-cancelar { margin-inline-start:0; } }
+
+.evento-estado dd { font-weight: 600; color: var(--hipatec-color-text); }
+
+@media (min-width: 541px) { .evento-modal-conteudo .evento-acoes { justify-content: flex-end; } }
+
+.evento-acoes { @include decisions.group; }
+
+form > button[type="submit"] { margin-left: auto; }

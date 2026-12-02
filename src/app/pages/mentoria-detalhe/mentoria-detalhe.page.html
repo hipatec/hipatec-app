@@ -1,0 +1,27 @@
+<ion-content>
+  <main class="apresentacao-shell">
+    <a class="back-link" [routerLink]="destinoOrigem">{{ rotuloRetorno }}</a>
+    <p *ngIf="carregando" role="status">Carregando mentoria…</p>
+    <app-feedback-notice [mensagem]="erro" [erro]="true" />
+    <button *ngIf="erro || incerta" type="button" class="hipatec-btn-secondary" [disabled]="ocupada || carregando" (click)="carregar()">Verificar inscrição e atualizar</button>
+    <div *ngIf="mentoria as m" class="mentoria-conteudo">
+  <div class="apresentacao-hero"><app-capa-imagem class="apresentacao-capa" tipo="Mentoria" [id]="m.id" [revisao]="m.capaRevisao" [prioritaria]="true" />
+      <header class="page-header"><h1>{{ m.titulo }}</h1><p>Mentoria com {{ mentora }}</p></header></div>
+      <h2>Sobre a mentoria</h2>
+      <p class="descricao">{{ m.descricao?.trim() || 'Descrição ainda não informada.' }}</p>
+      <p *ngIf="m.area?.trim() || m.formato?.trim()">{{ m.area }}<ng-container *ngIf="m.area?.trim() && m.formato?.trim()"> · </ng-container>{{ m.formato }}</p>
+      <h2>Encontro</h2>
+      <p>{{ m.encontro ? (m.encontro | date:'dd/MM/yyyy HH:mm') + ' (horário de Brasília)' : 'Encontro com data a definir' }}</p>
+      <section class="mentoria-inscricao" aria-labelledby="titulo-inscricoes">
+      <h2 id="titulo-inscricoes">Inscrições</h2>
+      <p class="inscricao-situacao" role="status">{{ situacaoInscricao }}</p>
+      <p *ngIf="m.minha">Você ministra esta mentoria.</p>
+      <p *ngIf="m.participacao" role="status">{{ m.participacao === 'CANCELADA' ? 'Sua inscrição foi cancelada e não pode ser reativada.' : 'Você já está inscrita nesta mentoria.' }}</p>
+      <a #acessar *ngIf="m.participacao === 'ATIVA'" class="hipatec-btn-primary" [routerLink]="['/aprendizado/mentorias', m.id]" [queryParams]="{origem}">Acessar mentoria</a>
+      <a *ngIf="m.minha" class="hipatec-btn-primary" [routerLink]="['/gestao-mentorias/mentorias', m.id, 'editar']" [queryParams]="{origem}">Gerir conteúdo</a>
+      <p class="inscricao-motivo" *ngIf="!m.minha && !m.participacao && !disponivel && !carregando">{{ motivoIndisponivel }}</p>
+      <button *ngIf="disponivel" type="button" class="hipatec-btn-primary" data-inscrever [disabled]="ocupada || carregando || incerta" (click)="participar()">{{ ocupada ? 'Confirmando inscrição…' : 'Inscrever-me na mentoria' }}</button>
+      </section>
+    </div>
+  </main>
+</ion-content>

@@ -1,0 +1,8 @@
+// Campo e contador compartilhados pelo modal (Home/Perfil) e pelo detalhe.
+@mixin campo {
+  width: 100%; box-sizing: border-box; min-height: 96px;
+  padding: var(--hipatec-space-3); border: none;
+  border-radius: var(--hipatec-radius-md); background: var(--hipatec-color-surface-soft);
+  color: var(--hipatec-color-text); font: inherit; resize: vertical;
+  &::placeholder { color: var(--hipatec-color-text-muted); }
+}

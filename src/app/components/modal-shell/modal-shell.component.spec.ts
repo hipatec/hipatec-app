@@ -27,7 +27,10 @@ describe('ModalShellComponent', () => {
 
     expect(el.querySelector('.modal-body .corpo')).toBeTruthy();
     expect(el.querySelector('.modal-footer .acao')).toBeTruthy();
-    (el.querySelector('.modal-close') as HTMLButtonElement).click();
+    const fechar = el.querySelector<HTMLButtonElement>('.modal-close')!;
+    expect(fechar.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
+    expect(fechar.getBoundingClientRect().width).toBeGreaterThanOrEqual(44);
+    fechar.focus(); expect(document.activeElement).toBe(fechar); fechar.click();
     expect(fixture.componentInstance.fechou).toBe(1);
 
     const titulo = el.querySelector<HTMLElement>('.modal-title')!;

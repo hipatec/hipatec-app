@@ -1,0 +1,11 @@
+<div class="avisos" aria-live="polite" aria-atomic="false">
+    @for (aviso of feedback.avisos(); track aviso.id) {
+      <div [class]="'aviso aviso-' + aviso.tipo" [attr.role]="aviso.tipo === 'erro' ? 'alert' : 'status'"
+        [attr.data-tipo]="aviso.tipo" (mouseenter)="pausar(aviso, 'ponteiro')" (mouseleave)="retomar(aviso, 'ponteiro')"
+        (focusin)="pausar(aviso, 'foco')" (focusout)="retomar(aviso, 'foco')">
+        <span class="icone" aria-hidden="true">{{ icone[aviso.tipo] }}</span>
+        <p><span class="rotulo">{{ rotulo[aviso.tipo] }}: </span>{{ aviso.mensagem }}</p>
+        <button type="button" class="fechar" aria-label="Fechar aviso" (click)="feedback.fechar(aviso.id)">×</button>
+      </div>
+    }
+  </div>

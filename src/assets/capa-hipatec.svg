@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360" viewBox="0 0 640 360">
+ <rect width="640" height="360" fill="#eee8f6"/>
+ <circle cx="570" cy="30" r="150" fill="#e2d7ef"/>
+ <circle cx="60" cy="340" r="110" fill="#f9df82"/>
+ <path d="M206 99h97q17 0 17 17q0-17 17-17h97v150h-97q-17 0-17 16q0-16-17-16h-97z" fill="#fff" stroke="#472b7a" stroke-width="8" stroke-linejoin="round"/>
+ <path d="M320 116v143M232 137h62m-62 30h62m52-30h62m-62 30h62" fill="none" stroke="#9474bb" stroke-width="6" stroke-linecap="round"/>
+ <circle cx="431" cy="226" r="34" fill="#f3c94d"/>
+ <path d="m415 227 11 11 20-23" fill="none" stroke="#472b7a" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+ <text x="320" y="309" text-anchor="middle" font-family="sans-serif" font-size="22" letter-spacing="3" fill="#472b7a">HIPATEC</text>
+</svg>

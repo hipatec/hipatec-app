@@ -1,3 +1,4 @@
+import { provideIonicAngular } from '@ionic/angular/standalone';
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
@@ -18,7 +19,7 @@ describe('Paridade repost — fixtures', () => {
     localStorage.clear(); localStorage.setItem('hipatec-reposts', JSON.stringify([registro]));
     await TestBed.configureTestingModule({
       imports: [HomePage, ProfilePage, PostDetailPage, CommentModalComponent, IonicModule.forRoot()],
-      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]),
+      providers: [provideIonicAngular({ animated: false }), provideHttpClient(), provideHttpClientTesting(), provideRouter([]),
         { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ id: registro.id }) } } }]
     }).compileComponents();
     http = TestBed.inject(HttpTestingController);
@@ -139,7 +140,7 @@ describe('Paridade repost — fixtures', () => {
     });
   }
   for (const surface of ['Home', 'Profile']) {
-    it(`renderiza lista pública em ${surface} apesar de uma interação 503`, () => {
+    it(`renderiza lista autenticada em ${surface} apesar de uma interação 503`, () => {
       Object.assign(TestBed.inject(ActivatedRoute).snapshot, { paramMap: convertToParamMap({ role: 'mentoras', id: '1' }) });
       const fixture = surface === 'Home' ? TestBed.createComponent(HomePage) : TestBed.createComponent(ProfilePage);
       if (fixture.componentInstance instanceof ProfilePage) fixture.componentInstance.ionViewWillEnter();
@@ -149,7 +150,7 @@ describe('Paridade repost — fixtures', () => {
         if (!requests.length) break;
         for (const req of requests) {
           const url = req.request.url;
-          if (url.endsWith('/auth/session')) req.flush(null, { status: 401, statusText: 'Unauthorized' });
+          if (url.endsWith('/auth/session')) req.flush({id:1,role:'estudantes'});
           else if (url.endsWith('/perfil')) req.flush(perfis);
           else if (url.endsWith('/perfil/mentoras/1')) req.flush(perfis[1]);
           else if (url.endsWith('/original/interacoes')) req.flush(null, { status: 503, statusText: 'Unavailable' });

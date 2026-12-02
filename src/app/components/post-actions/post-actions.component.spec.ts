@@ -1,9 +1,10 @@
 import { TestBed } from '@angular/core/testing';
 import { IonicModule } from '@ionic/angular';
 import { PostActionsComponent } from './post-actions.component';
+import { provideRouter } from '@angular/router';
 
 describe('PostActionsComponent', () => {
-  beforeEach(() => TestBed.configureTestingModule({ imports: [PostActionsComponent, IonicModule.forRoot()] }));
+  beforeEach(() => TestBed.configureTestingModule({ imports: [PostActionsComponent, IonicModule.forRoot()], providers: [provideRouter([])] }));
 
   function criar(post: object, repostavel = true) {
     const fixture = TestBed.createComponent(PostActionsComponent);
@@ -22,7 +23,10 @@ describe('PostActionsComponent', () => {
     expect(curtir.getAttribute('aria-pressed')).toBe('true');
     expect(comentar.getAttribute('aria-label')).toBe('Comentar publicação de Ana');
     expect(repostar.getAttribute('aria-pressed')).toBe('false');
-    expect(comComentario.getAttribute('aria-label')).toContain('Comentar');
+    expect(comComentario.getAttribute('aria-label')).toContain('Republicar com comentário');
+    expect(comComentario.textContent?.trim()).toBe('');
+    expect(comComentario.getAttribute('title')).toBe(comComentario.getAttribute('aria-label'));
+    expect(fixture.componentInstance.iconeRepublicarComentario).not.toBe(fixture.componentInstance.iconeRepostar);
     expect(el.textContent).toContain('3');
 
     const emitidos: string[] = [];
@@ -31,7 +35,11 @@ describe('PostActionsComponent', () => {
     c.comentar.subscribe(() => emitidos.push('comentar'));
     c.repostar.subscribe(() => emitidos.push('repostar'));
     c.repostarComComentario.subscribe(() => emitidos.push('comComentario'));
-    [curtir, comentar, repostar, comComentario].forEach(botao => botao.click());
+    [curtir, comentar, repostar, comComentario].forEach(botao => {
+      expect(botao.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
+      expect(botao.getBoundingClientRect().width).toBeGreaterThanOrEqual(44);
+      botao.focus(); expect(document.activeElement).toBe(botao); botao.click();
+    });
 
     expect(emitidos).toEqual(['curtir', 'comentar', 'repostar', 'comComentario']);
   });
@@ -55,5 +63,17 @@ describe('PostActionsComponent', () => {
 
     expect(el.querySelectorAll('button').length).toBe(2);
     expect(el.querySelector('.action-static')?.textContent).toContain('4');
+  });
+
+  it('visitante vê os totais públicos, nenhuma ação de escrita habilitada e acesso ao login', () => {
+    const fixture = TestBed.createComponent(PostActionsComponent);
+    fixture.componentRef.setInput('post', { autor: 'Ana', curtidas: 7, comentarios: 2, reposts: 1, curtidoUsuario: false, repostadoUsuario: false });
+    fixture.componentRef.setInput('autenticado', false);
+    fixture.detectChanges();
+    const el: HTMLElement = fixture.nativeElement;
+    expect(Array.from(el.querySelectorAll('button')).filter(b => !(b as HTMLButtonElement).disabled).length).toBe(0);
+    expect(el.textContent).toContain('7');
+    expect(el.textContent).toContain('2');
+    expect(el.querySelector('a[href="/login"]')?.textContent).toContain('Entre para');
   });
 });

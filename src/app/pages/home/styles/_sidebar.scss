@@ -54,7 +54,7 @@
     position: absolute;
   }
 
-  &:hover .item-name { text-decoration: underline; }
+  &:hover .item-name { text-decoration: none; }
 }
 
 .item-avatar { --avatar-size: 40px; }
@@ -96,8 +96,8 @@
 }
 
 .btn-follow {
-  background-color: #472b7a;
-  color: #ffffff;
+  background-color: var(--hipatec-color-surface);
+  color: var(--hipatec-color-brand);
   border: 1px solid #472b7a;
   border-radius: 8px; /* Combinando com o seu .btn-edit-profile */
   padding: 0 16px;
@@ -107,12 +107,12 @@
   min-height: var(--hipatec-target-min);
   min-width: 88px;
   cursor: pointer;
-  box-shadow: 0 4px 12px rgba(71, 43, 122, 0.2);
+  box-shadow: none;
   position: relative; /* acima do link esticado do item */
   transition: background-color 0.2s, color 0.2s;
   z-index: 1;
 
-  &:hover { background-color: #382260; }
+  &:hover { background-color: var(--hipatec-color-surface-soft); }
 
   &.following {
     background-color: #ffffff;
@@ -141,7 +141,7 @@
     &:hover,
     &:focus-visible {
       color: #472b7a;
-      text-decoration: underline;
+      text-decoration: none;
     }
   }
 }

@@ -26,8 +26,8 @@
   min-width: 0;
   overflow-wrap: anywhere;
 
-  &:focus { outline: none; }
-  &:focus-visible { outline: var(--hipatec-focus-width) solid var(--hipatec-focus-ring); outline-offset: var(--hipatec-focus-offset); }
+
+
 }
 
 .modal-close {
@@ -39,11 +39,11 @@
   cursor: pointer;
   display: flex;
   flex: 0 0 auto;
-  height: max(40px, var(--hipatec-target-min));
+  height: max(44px, var(--hipatec-target-min));
   justify-content: center;
   padding: 0;
   transition: background-color 160ms ease, color 160ms ease;
-  width: max(40px, var(--hipatec-target-min));
+  width: max(44px, var(--hipatec-target-min));
 
   ion-icon { font-size: 22px; }
   &:hover { background: var(--hipatec-color-surface-soft); color: var(--hipatec-color-brand); }

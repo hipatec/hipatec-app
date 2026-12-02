@@ -1,46 +1,40 @@
 /* Cabeçalho, ações, avatar, menu e estados vêm dos componentes/padrões compartilhados. */
+// Lista direta de cards na mesma coluna do cabeçalho (sem card dentro de card).
 .feed-container {
-  background: var(--hipatec-color-surface);
-  border-radius: 24px;
-  box-sizing: border-box;
-  margin-top: 15px;
-  padding: 12px 80px 40px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--hipatec-space-3);
   width: 100%;
 }
 
 .post-card {
   background: var(--hipatec-color-surface);
   border-radius: var(--hipatec-radius-md);
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
-  margin-bottom: 20px;
+  box-shadow: var(--hipatec-shadow-card);
+  cursor: pointer;
   padding: var(--hipatec-space-4);
+  transition: box-shadow 160ms ease-out;
 
-  &:last-child { margin-bottom: 0; }
+  &:hover, &:focus-visible { box-shadow: var(--hipatec-shadow-overlay); }
 
   .post-header { margin-bottom: var(--hipatec-space-3); }
-
-  .post-body .post-text {
-    color: #444444;
-    font-size: 16px;
-    line-height: 1.55;
-    margin: 0 0 var(--hipatec-space-3);
-    overflow-wrap: anywhere;
-    white-space: pre-wrap;
-  }
 }
 
-@media (max-width: 768px) {
-  .feed-container {
-    border-radius: 0;
-    padding: 0;
-  }
+.repost-status {
+  color: var(--hipatec-color-success);
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: var(--hipatec-space-1);
+
+  ion-icon { font-size: 18px; }
+}
+
+@media (max-width: 720px) {
+  .feed-container { gap: var(--hipatec-space-2); }
 
   .post-card {
     border-radius: 0;
     box-shadow: none;
-    margin-bottom: 6px;
     padding: var(--hipatec-space-3) var(--hipatec-space-4);
   }
-
-  .post-body .post-text { font-size: 15px; }
 }

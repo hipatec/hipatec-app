@@ -1,0 +1,23 @@
+
+    .avisos { position: fixed; top: calc(var(--ion-safe-area-top, 0px) + 68px); right: 16px; z-index: 40000;
+      display: flex; flex-direction: column; gap: 8px; width: min(400px, calc(100vw - 24px)); pointer-events: none; }
+    .aviso { pointer-events: auto; display: flex; align-items: flex-start; gap: 10px; padding: 12px 8px 12px 12px;
+      background: var(--hipatec-color-surface, #fff); color: var(--hipatec-color-text, #342844);
+      border: 1px solid var(--hipatec-color-border, #ded6eb);
+      border-radius: var(--hipatec-radius-md, 12px); box-shadow: 0 8px 24px rgba(52, 40, 68, .16);
+      animation: entrar .18s ease-out; }
+    .aviso-sucesso { --cor: var(--hipatec-color-success, #2d8f68); }
+    .aviso-erro { --cor: var(--hipatec-color-danger, #8b3d5c); }
+    .aviso-atencao { --cor: #855a00; } /* sem token de atenção; contraste ≥4.5 com o ícone branco */
+    .aviso-info { --cor: var(--hipatec-color-brand, #472b7a); }
+    .icone { flex: none; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%;
+      background: var(--cor); color: #fff; font-weight: 700; font-size: 14px; line-height: 1; }
+    p { margin: 2px 0 0; flex: 1; font-size: 14px; line-height: 1.45; overflow-wrap: anywhere; }
+    .rotulo { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    .fechar { flex: none; min-width: 44px; min-height: 44px; margin: -10px -4px -10px 0; border: 0; background: none;
+      color: var(--hipatec-color-text-muted, #6d637c); font-size: 22px; line-height: 1; cursor: pointer; border-radius: 8px; }
+    .fechar:hover, .fechar:focus-visible { color: var(--hipatec-color-text, #342844); background: var(--hipatec-color-surface-soft, #f7f2fc); }
+    .fechar:focus-visible { outline: 2px solid var(--hipatec-color-brand, #472b7a); outline-offset: 1px; }
+    @keyframes entrar { from { opacity: 0; transform: translateY(-6px); } }
+    @media (max-width: 600px) { .avisos { top: calc(var(--ion-safe-area-top, 0px) + 64px); left: 12px; right: 12px; width: auto; } }
+    @media (prefers-reduced-motion: reduce) { .aviso { animation: none; } }

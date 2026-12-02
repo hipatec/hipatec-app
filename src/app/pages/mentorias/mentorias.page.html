@@ -1,22 +1,114 @@
 <ion-content class="ion-padding">
   <main class="painel-shell">
     <header class="painel-header">
-      <p class="eyebrow">PAINEL</p><h1>Painel</h1><p class="section-subtitle">Um resumo rápido do seu progresso na Hipatec.</p>
+      <h1>Painel</h1><p class="section-subtitle">Um resumo rápido do seu progresso na Hipatec.</p>
     </header>
     <section class="summary-grid" aria-label="Resumo do aprendizado">
-      <article class="summary-card"><span class="summary-label">Matrículas</span><strong>{{ minhasMentorias.length }}</strong><small>cursos e mentorias carregados</small></article>
+      <article class="summary-card"><span class="summary-label">Matrículas</span><strong>{{ carregandoMentorias || erroMentorias ? '—' : matriculas }}</strong><small>inscrições em mentorias</small></article>
       <article class="summary-card"><span class="summary-label">Aproveitamento</span><strong>—</strong><small>disponível quando houver dados</small></article>
-      <article class="summary-card"><span class="summary-label">Em andamento</span><strong>{{ mentoriasEmAndamento }}</strong><small>aprendizados ativos</small></article>
+      <article class="summary-card"><span class="summary-label">Em andamento</span><strong>{{ carregandoMentorias || erroMentorias ? '—' : mentoriasEmAndamento }}</strong><small>mentorias com participação ativa</small></article>
     </section>
     <section class="calendar-section" aria-labelledby="agenda-title">
-      <div class="section-heading"><div><h2 id="agenda-title" class="section-title">Minha agenda</h2><p class="section-subtitle">Prazos e encontros importantes do seu aprendizado.</p></div><div class="agenda-heading-actions"><button #botaoEvento type="button" class="hipatec-btn-primary add-event-button" aria-haspopup="dialog" (click)="abrirEvento()">Adicionar evento</button><ion-icon name="calendar-outline" aria-hidden="true"></ion-icon></div></div>
+      <div class="section-heading"><div><h2 id="agenda-title" class="section-title">Minha agenda</h2><p class="section-subtitle">Prazos e encontros importantes do seu aprendizado.</p></div><div class="agenda-heading-actions"><button #botaoEvento type="button" class="hipatec-btn-primary add-event-button" aria-haspopup="dialog" (click)="abrirEvento()">Adicionar evento</button><ion-icon name="calendar-outline" aria-hidden="true"></ion-icon></div><button type="button" class="hipatec-btn-secondary agenda-refresh" aria-label="Atualizar agenda e participações" title="Atualizar agenda e participações" [disabled]="operando || carregandoEventos || carregandoMentorias" (click)="loadMentorias(); carregarEventos()"><ion-icon [icon]="iconeAtualizar" aria-hidden="true"></ion-icon></button></div>
       <div class="agenda-layout">
         <div class="calendar-column">
-          <div class="calendar-widget" [attr.aria-label]="'Calendário de ' + tituloDoMes"><div class="calendar-header"><button type="button" aria-label="Mês anterior" (click)="mudarMes(-1)"><ion-icon name="chevron-back-outline" aria-hidden="true"></ion-icon></button><strong>{{ tituloDoMes }}</strong><button type="button" aria-label="Próximo mês" (click)="mudarMes(1)"><ion-icon name="chevron-forward-outline" aria-hidden="true"></ion-icon></button></div><div class="calendar-weekdays" aria-hidden="true"><span *ngFor="let dia of ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom']">{{ dia }}</span></div><div class="calendar-grid"><span *ngFor="let dia of diasDoMes" class="calendar-day" [class.has-event]="dia !== null && diasComEvento.includes(dia)">{{ dia || '' }}<i *ngIf="dia !== null && diasComEvento.includes(dia)" aria-label="Há evento neste dia"></i></span></div></div>
+          <div class="calendar-widget" [attr.aria-label]="'Calendário de ' + tituloDoMes"><div class="calendar-header"><button type="button" aria-label="Mês anterior" (click)="mudarMes(-1)"><ion-icon name="chevron-back-outline" aria-hidden="true"></ion-icon></button><strong aria-live="polite">{{ tituloDoMes }}</strong><button type="button" aria-label="Próximo mês" (click)="mudarMes(1)"><ion-icon name="chevron-forward-outline" aria-hidden="true"></ion-icon></button></div><div class="calendar-weekdays" aria-hidden="true"><span *ngFor="let dia of ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom']">{{ dia }}</span></div><div class="calendar-grid"><span *ngFor="let dia of diasDoMes" class="calendar-day" [class.has-event]="dia !== null && diasComEvento.includes(dia)">{{ dia || '' }}<i *ngIf="dia !== null && diasComEvento.includes(dia)" role="img" [attr.aria-label]="'Há itens no dia ' + dia + ' de ' + tituloDoMes"></i></span></div></div>
         </div>
-        <aside class="agenda-details" aria-labelledby="agenda-details-title"><h3 id="agenda-details-title">Eventos do mês</h3><p class="details-subtitle">Veja os prazos e encontros destacados no calendário.</p><p role="status" *ngIf="avisoEvento">{{ avisoEvento }}</p><p role="status" *ngIf="carregandoEventos">Carregando eventos…</p><div role="alert" *ngIf="erroEventos"><p>{{ erroEventos }}</p><button type="button" class="hipatec-btn-secondary" (click)="carregarEventos()">Tentar novamente</button></div><div class="agenda-list" *ngIf="agenda.length > 0"><article class="agenda-item" *ngFor="let evento of agenda"><time>{{ evento.data }}</time><div><strong>{{ evento.titulo }}</strong><span>{{ evento.tipo }}</span><span *ngIf="evento.local">{{ evento.local }}</span><span *ngIf="evento.descricao">{{ evento.descricao }}</span></div></article></div><p class="feed-state" *ngIf="!carregandoEventos && !erroEventos && agenda.length === 0">Nenhum evento cadastrado.</p></aside>
+        <aside class="agenda-details" aria-labelledby="agenda-details-title">
+          <h3 id="agenda-details-title">Eventos do mês</h3>
+          <p class="details-subtitle">Eventos e suas mentorias · {{ tituloDoMes }}</p>
+          <div class="agenda-list" [attr.aria-busy]="carregandoEventos || carregandoMentorias">
+            <article class="agenda-item" [class.agenda-item-evento]="!!item.evento" *ngFor="let item of agendaPaginada; trackBy: trackItem" [attr.data-agenda-item]="item.chave" [id]="item.chave" tabindex="-1" [appListaPosicao]="item.chave">
+              <button type="button" class="agenda-item-detalhes" (click)="verDetalhes(item)" [attr.aria-label]="'Ver detalhes de ' + item.titulo + ' · ' + item.tipo + ' · ' + (item.data | date:'dd/MM/yyyy':'UTC') + ' · ' + rotuloItem(item)">
+                <time [attr.datetime]="item.data.slice(0, 10)" [attr.aria-label]="item.data | date:'dd/MM/yyyy':'UTC'"><b>{{ item.data | date:'dd':'UTC' }}</b><span>{{ tituloDoMes | slice:0:3 | uppercase }}</span></time>
+                <span><strong [title]="item.titulo">{{ item.titulo }}</strong><small>{{ item.evento ? (item.evento.horario || 'Dia inteiro') : (item.data | date:'HH:mm') }} · {{ item.evento?.visibilidade === 'PRIVADO' ? 'Pessoal e privado' : 'Comunidade' }}</small><small class="agenda-situacao" [title]="rotuloItem(item)">{{ rotuloItem(item) }}</small><small class="agenda-acao">Ver detalhes</small></span>
+              </button>
+              <button *ngIf="item.evento?.meu" type="button" class="agenda-editar" [attr.aria-label]="'Editar evento ' + item.titulo" aria-haspopup="dialog" [disabled]="carregandoEdicao" (click)="editarEvento(item.evento!.id)"><ion-icon name="create-outline" aria-hidden="true"></ion-icon></button>
+              <a *ngIf="item.mentoria?.minha" class="agenda-editar" [attr.aria-label]="'Editar mentoria ' + item.titulo" [routerLink]="['/gestao-mentorias/mentorias', item.mentoria!.id, 'editar']" [queryParams]="{origem: origemMentoria(item.mentoria!)}"><ion-icon name="create-outline" aria-hidden="true"></ion-icon></a>
+            </article>
+            <p class="feed-state" *ngIf="!carregandoEventos && !carregandoMentorias && !erroEventos && !erroMentorias && !itensDoMes.length">Nenhum evento ou mentoria neste mês.</p>
+          </div>
+          <nav class="agenda-paginacao" aria-label="Páginas dos eventos do mês">
+            <button type="button" [disabled]="carregandoAgenda || paginaAgenda <= 1" (click)="paginaAgenda = paginaAgenda - 1" aria-label="Página anterior dos eventos">Anterior</button>
+            <span role="status" [attr.aria-label]="carregandoAgenda ? 'Carregando páginas' : null">{{ carregandoAgenda ? '…' : paginaAgenda + ' de ' + totalPaginasAgenda }}</span>
+            <button type="button" [disabled]="carregandoAgenda || paginaAgenda >= totalPaginasAgenda" (click)="paginaAgenda = paginaAgenda + 1" aria-label="Próxima página dos eventos">Próxima</button>
+          </nav>
+        </aside>
       </div>
     </section>
+    <div class="agenda-feedback">
+      <p role="status" *ngIf="carregandoEventos || carregandoMentorias">Carregando agenda…</p>
+      <p role="alert" *ngIf="erroEventos">{{ erroEventos }}</p>
+      <p role="alert" *ngIf="erroMentorias">{{ erroMentorias }}</p>
+      <p role="alert" *ngIf="erroParticipacao">{{ erroParticipacao }}</p>
+      <p role="status" *ngIf="avisoEvento">{{ avisoEvento }}</p>
+      <p role="status" *ngIf="carregandoEdicao">Abrindo edição do evento…</p>
+    </div>
+    <section class="suggestions-section" aria-labelledby="oportunidades-title">
+      <div class="suggestions-heading"><div><h2 id="oportunidades-title">Oportunidades do mês</h2><p>{{ tituloDoMes }}</p></div>
+        <button *ngIf="itensSemData.length" type="button" class="hipatec-btn-secondary" [attr.aria-expanded]="semDataAberto" (click)="semDataAberto = !semDataAberto">Sem data definida ({{ itensSemData.length }})</button>
+      </div>
+      <div class="suggestions-grid">
+        <ng-container *ngFor="let item of oportunidadesPaginadas; trackBy: trackItem" [ngTemplateOutlet]="card" [ngTemplateOutletContext]="{$implicit: item}"></ng-container>
+      </div>
+      <p *ngIf="!carregandoMentorias && !carregandoEventos && !erroEventos && !erroMentorias && !oportunidadesDoMes.length">Nenhuma oportunidade neste mês.</p>
+      <nav class="agenda-paginacao" aria-label="Páginas das oportunidades do mês">
+        <button type="button" [disabled]="carregandoAgenda || paginaOportunidades <= 1" (click)="paginaOportunidades = paginaOportunidades - 1">Anterior</button>
+        <span role="status" [attr.aria-label]="carregandoAgenda ? 'Carregando páginas' : null">{{ carregandoAgenda ? '…' : paginaOportunidades + ' de ' + totalPaginasOportunidades }}</span>
+        <button type="button" [disabled]="carregandoAgenda || paginaOportunidades >= totalPaginasOportunidades" (click)="paginaOportunidades = paginaOportunidades + 1">Próxima</button>
+      </nav>
+      <section *ngIf="semDataAberto && itensSemData.length" class="sem-data" aria-label="Mentorias sem data definida">
+        <h3>Sem data definida</h3>
+        <div class="suggestions-grid"><ng-container *ngFor="let item of semDataPaginados; trackBy: trackItem" [ngTemplateOutlet]="card" [ngTemplateOutletContext]="{$implicit: item}"></ng-container></div>
+        <nav class="agenda-paginacao" aria-label="Páginas das mentorias sem data">
+          <button type="button" [disabled]="carregandoAgenda || paginaSemData <= 1" (click)="paginaSemData = paginaSemData - 1">Anterior</button><span role="status" [attr.aria-label]="carregandoAgenda ? 'Carregando páginas' : null">{{ carregandoAgenda ? '…' : paginaSemData + ' de ' + totalPaginasSemData }}</span><button type="button" [disabled]="carregandoAgenda || paginaSemData >= totalPaginasSemData" (click)="paginaSemData = paginaSemData + 1">Próxima</button>
+        </nav>
+      </section>
+    </section>
+    <ng-template #card let-item>
+      <article class="suggestion-card hipatec-reading-focus" tabindex="-1" [id]="item.evento ? 'oportunidade-' + item.chave : item.chave" [appListaPosicao]="item.evento ? 'oportunidade-' + item.chave : item.chave">
+        <div class="suggestion-copy"><span>{{ item.tipo }}</span><h3 [title]="item.titulo">{{ item.titulo }}</h3>
+          <p>{{ item.data ? (item.data | date:'dd/MM/yyyy':'UTC') : 'Sem data definida' }}<ng-container *ngIf="item.mentoria?.formato"> · {{ item.mentoria.formato }}</ng-container></p>
+          <small *ngIf="item.mentoria">{{ item.mentoria.minha ? 'Você é a mentora' : rotuloParticipacao(item.mentoria) }}</small>
+        </div>
+        <ion-button fill="outline" (click)="verDetalhes(item)" [attr.aria-label]="'Ver detalhes de ' + item.titulo">Ver detalhes</ion-button>
+      </article>
+    </ng-template>
+    <ion-modal *ngIf="detalhes" #detalhesModal [isOpen]="!!detalhes" (didDismiss)="detalhes = undefined" class="agenda-modal hipatec-modal-detalhes" [class.evento-modal]="detalhes.tipo === 'Evento'" [class.mentoria-modal]="detalhes.tipo === 'Mentoria'">
+      <ng-template>
+        <app-modal-shell [titulo]="detalhes.tipo === 'Evento' ? (eventoEmDetalhe?.titulo || 'Evento indisponível') : (mentoriaEmDetalhe?.titulo || 'Mentoria indisponível')" (fechar)="detalhesModal.dismiss()">
+          <app-eventos-lista [modal]="true" *ngIf="eventoEmDetalhe as e" [eventos]="[e]" [carregando]="carregandoEventos" [erroCarga]="erroEventos" [mes]="tituloDoMes" (atualizar)="carregarEventos()" (alterado)="eventoAtualizado($event)" (editar)="editarEvento($event.id)"></app-eventos-lista>
+          <article *ngIf="mentoriaEmDetalhe as m" class="participacao-item">
+            <dl class="mentoria-metadados">
+              <div>
+                <dt><ion-icon name="calendar-outline" aria-hidden="true"></ion-icon>Quando</dt>
+                <dd><ng-container *ngIf="dataValida(m); else semDataMentoria"><time>{{ m.encontro | date:(m.encontro!.length > 10 ? 'dd/MM/yyyy HH:mm' : 'dd/MM/yyyy') }}</time><small *ngIf="m.encontro!.length > 10">Horário de Brasília</small></ng-container><ng-template #semDataMentoria>Sem data definida</ng-template></dd>
+              </div>
+              <div>
+                <dt><ion-icon name="videocam-outline" aria-hidden="true"></ion-icon>Modalidade</dt>
+                <dd>Ao vivo<small>{{ m.formato }}</small></dd>
+              </div>
+              <div>
+                <dt><ion-icon name="person-outline" aria-hidden="true"></ion-icon>Participação</dt>
+                <dd>{{ m.minha ? 'Você é a mentora' : rotuloParticipacao(m) }}</dd>
+              </div>
+              <div>
+                <dt><ion-icon name="people-outline" aria-hidden="true"></ion-icon>Vagas</dt>
+                <dd>{{ situacaoVagas(m) }}</dd>
+              </div>
+            </dl>
+            <p *ngIf="m.descricao" class="mentoria-descricao">{{ m.descricao }}</p>
+            <div class="participacao-acoes">
+              <a *ngIf="m.participacao === 'ATIVA'" class="acesso-encontro" [routerLink]="['/aprendizado/mentorias', m.id]" [queryParams]="{origem: origemMentoria(m)}" (click)="detalhesModal.dismiss()">Acessar mentoria</a>
+              <a *ngIf="m.minha" [routerLink]="['/gestao-mentorias/mentorias', m.id, 'editar']" [queryParams]="{origem: origemMentoria(m)}" (click)="detalhesModal.dismiss()">Gerir conteúdo</a>
+              <button *ngIf="m.participacao === 'ATIVA'" type="button" class="hipatec-btn-secondary" [disabled]="operando" (click)="participarMentoria(m, 'CANCELADA')">Cancelar inscrição</button>
+              <button type="button" class="hipatec-btn-secondary" (click)="detalhesModal.dismiss(); abrirMentoria(m)">Ver apresentação da mentoria</button>
+            </div>
+            <p role="status" *ngIf="operando">Confirmando alteração…</p><p role="alert" *ngIf="erroParticipacao">{{ erroParticipacao }}</p>
+          </article>
+        </app-modal-shell>
+      </ng-template>
+    </ion-modal>
     <section class="panel-links" aria-label="Acesso ao aprendizado"><div><h2>Quer continuar estudando?</h2><p>Acesse Meu aprendizado para ver todas as atividades, progresso e próximas etapas.</p></div><ion-button (click)="goToAprendizado()" fill="solid">Ver meu aprendizado</ion-button></section>
   </main>
 </ion-content>

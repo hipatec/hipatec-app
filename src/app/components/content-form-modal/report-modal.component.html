@@ -1,0 +1,15 @@
+<app-modal-shell appContentModalFocus titulo="Denunciar conteúdo" (fechar)="fechar()">
+    <p>A denúncia será registrada para análise manual da moderação.</p>
+    <div class="content-form field"><label for="report-reason">Motivo</label>
+      <select id="report-reason" name="motivo" [(ngModel)]="motivo" [disabled]="estado.enviando" required>
+        <option value="">Selecione um motivo</option><option value="assedio">Assédio ou ataque</option>
+        <option value="discurso-odioso">Discurso de ódio</option><option value="spam">Spam ou fraude</option>
+        <option value="conteudo-inadequado">Conteúdo inadequado</option>
+      </select>
+    </div>
+    <app-feedback-notice [mensagem]="erro" [erro]="true" />
+    <div modalFooter class="content-actions">
+      <button class="hipatec-btn-secondary" type="button" [disabled]="estado.enviando" (click)="fechar()">Cancelar</button>
+      <button class="hipatec-btn-primary" type="button" [disabled]="!motivo || estado.enviando" (click)="enviar()">{{ estado.enviando ? 'Enviando…' : 'Enviar denúncia' }}</button>
+    </div>
+  </app-modal-shell>

@@ -1,7 +1,6 @@
 <ion-content class="post-detail-content">
-<app-feedback-notice [mensagem]="aviso" />
   <main class="post-detail-shell">
-    <button type="button" class="back-link" (click)="voltar()">Voltar</button>
+    <button type="button" class="back-link" (click)="voltar()">{{ rotuloVoltar }}</button>
 
     <div class="hipatec-state" *ngIf="carregando" role="status" aria-live="polite">Carregando publicação...</div>
     <div class="hipatec-state hipatec-state-error" *ngIf="!carregando && erro" role="alert">{{ erro }}</div>
@@ -23,31 +22,58 @@
         (comentar)="focarComposer()" />
 
       <section class="comments-section" *ngIf="!post.originalIndisponivel" aria-labelledby="comments-title">
-        <h2 id="comments-title">Comentários</h2>
+        <h2 #tituloComentarios id="comments-title" class="hipatec-reading-focus" tabindex="-1">{{ contextoConversa ? 'Respostas ao comentário de ' + (contextoConversa.autorNome || 'Usuário') : 'Comentários' }}</h2>
+        <button *ngIf="contextoConversa" type="button" class="back-link conversation-back" (click)="voltarConversa()">Voltar {{ historicoConversa ? 'à conversa anterior' : 'aos comentários' }}</button>
+        <div *ngIf="erroCarregamento" role="alert" class="hipatec-state-error">
+          <p>{{ erroCarregamento }}</p>
+          <button type="button" class="reply-button" (click)="tentarComentarios()" [disabled]="carregandoComentarios">Tentar novamente</button>
+        </div>
         <p class="hipatec-state" *ngIf="carregandoComentarios" role="status" aria-live="polite">Carregando comentários...</p>
         <p class="hipatec-state" *ngIf="!carregandoComentarios && !erroCarregamento && comentarios.length === 0">Ainda não há comentários.</p>
 
-        <article class="comment-item" *ngFor="let comentario of comentarios">
+        <div [class.conversation-group]="contextoConversa">
+        <article class="comment-item" *ngFor="let comentario of conversa; trackBy: identificarComentario" [class.conversation-context]="comentario === contextoConversa">
           <app-avatar class="comment-avatar" [src]="comentario.autorFoto" [nome]="comentario.autorNome" />
           <div class="comment-content">
             <div class="comment-heading">
               <strong>{{ comentario.autorNome || 'Usuário' }}</strong>
-              <button type="button" class="comment-menu-button" aria-haspopup="menu" [attr.aria-expanded]="menuComentarioAberto === comentario.id" [attr.aria-label]="'Opções do comentário de ' + (comentario.autorNome || 'Usuário')" (click)="alternarMenuComentario(comentario.id, $event)"><ion-icon name="ellipsis-horizontal" aria-hidden="true"></ion-icon></button>
+              <button *ngIf="comentario.id" type="button" class="comment-menu-button" aria-haspopup="menu" [attr.aria-expanded]="menuComentarioAberto === comentario.id" [attr.aria-label]="'Opções do comentário de ' + (comentario.autorNome || 'Usuário')" (click)="alternarMenuComentario(comentario.id, $event)"><ion-icon name="ellipsis-horizontal" aria-hidden="true"></ion-icon></button>
               <div class="hipatec-menu comment-menu" role="menu" *ngIf="menuComentarioAberto === comentario.id">
                 <button type="button" role="menuitem" class="hipatec-menu-item" (click)="denunciarComentario(comentario)">Denunciar comentário</button>
               </div>
             </div>
+            <p *ngIf="comentario.comentarioPaiId" class="reply-context">Em resposta a {{ comentario.respostaA?.autorNome || 'comentário indisponível' }}</p>
+            <p *ngIf="comentario === contextoConversa" class="conversation-label">Comentário selecionado</p>
             <p>{{ comentario.texto }}</p>
-            <button type="button" class="reply-button" (click)="alternarResposta(comentario.id || '')">Responder</button>
+            <app-comment-image *ngIf="comentario.imagemHash" [postId]="comentario.postId || ''" [comentarioId]="comentario.id || ''" />
+            <button type="button" class="reply-button" [disabled]="!podeResponder(comentario)" [attr.aria-label]="'Responder ao comentário de ' + (comentario.autorNome || 'Usuário')" (click)="alternarResposta(comentario.id || '')">Responder</button>
+            <button *ngIf="comentario.filhos.length && comentario !== contextoConversa" type="button" class="reply-button conversation-open" [attr.data-conversa]="comentario.chave" [attr.aria-label]="'Ver respostas (' + comentario.filhos.length + ') ao comentário de ' + (comentario.autorNome || 'Usuário')" (click)="abrirConversa(comentario)">Ver respostas ({{ comentario.filhos.length }})</button>
+            <p *ngIf="comentario === contextoConversa" class="conversation-label">Respostas diretas: {{ comentario.filhos.length }}</p>
           </div>
         </article>
+        </div>
       </section>
 
       <form *ngIf="!post.originalIndisponivel" class="comment-composer" (ngSubmit)="enviarComentario()">
         <p *ngIf="erroComentario" role="alert">{{ erroComentario }}</p>
-      <p *ngIf="erroCarregamento" role="alert">{{ erroCarregamento }}</p>
-      <textarea #composer name="comentario" aria-label="Escreva um comentário" [(ngModel)]="texto" rows="3" maxlength="500" placeholder="Escreva um comentário…"></textarea>
-        <button type="submit" class="hipatec-btn-primary" [disabled]="enviando || !texto.trim()">{{ enviando ? 'Enviando…' : 'Comentar' }}</button>
+      <section *ngIf="comentarioAlvo as alvo" class="reply-target" aria-labelledby="reply-target-label">
+        <div class="reply-target-heading">
+          <p id="reply-target-label">Respondendo a <strong>{{ alvo.autorNome || 'Usuário' }}</strong></p>
+          <button type="button" class="hipatec-btn-secondary" [disabled]="enviando || preparandoImagem || intencaoComentario.pendente || confirmandoDestino" (click)="cancelarResposta()">Cancelar resposta</button>
+        </div>
+        <blockquote>{{ alvo.texto }}</blockquote>
+      </section>
+      <div *ngIf="avisoDestino" role="status" class="draft-warning">
+        <p>{{ avisoDestino }}</p>
+        <button *ngIf="!comentarioAlvo" type="button" class="hipatec-btn-secondary" [disabled]="enviando || preparandoImagem || intencaoComentario.pendente || confirmandoDestino" (click)="cancelarResposta()">Descartar rascunho</button>
+      </div>
+      <textarea appComposerFocus #composer name="comentario" [attr.aria-label]="comentarioAlvo ? 'Resposta a ' + (comentarioAlvo.autorNome || 'Usuário') : 'Escreva um comentário'" [(ngModel)]="texto" rows="3" [attr.maxlength]="limiteTexto" [attr.aria-describedby]="comentarioAlvo ? 'reply-target-label detail-comment-count' : 'detail-comment-count'" [placeholder]="comentarioAlvo ? 'Escreva sua resposta…' : 'Escreva um comentário…'"></textarea>
+        <p id="detail-comment-count" class="character-count">{{ texto.length }} / {{ limiteTexto }}</p>
+        <p *ngIf="texto.length > limiteTexto" role="alert">Use até {{ limiteTexto }} caracteres.</p>
+        <app-comment-image-picker [(arquivo)]="imagem" (preparandoChange)="preparandoImagem = $event" [disabled]="enviando">
+        <button *ngIf="intencaoComentario.podeRepetir" type="button" [disabled]="enviando" (click)="enviarComentario(true)">Repetir envio original</button>
+        <button type="submit" class="hipatec-btn-primary" [disabled]="enviando || preparandoImagem || confirmandoDestino || (!!avisoDestino && !intencaoComentario.pendente) || (!intencaoComentario.pendente && texto.length > limiteTexto) || (!texto.trim() && !intencaoComentario.pendente)">{{ enviando ? 'Enviando…' : (intencaoComentario.pendente ? 'Verificar envio anterior' : (comentarioAlvo ? 'Responder' : 'Comentar')) }}</button>
+        </app-comment-image-picker>
       </form>
     </section>
   </main>

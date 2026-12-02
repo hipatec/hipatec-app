@@ -1,0 +1,7 @@
+section { margin-block: var(--hipatec-space-4); }
+iframe, video { display: block; width: 100%; border: 1px solid var(--hipatec-color-border); border-radius: var(--hipatec-radius-sm); margin-top: var(--hipatec-space-3); }
+iframe { min-height: 65vh; }
+video { max-height: 65vh; background: var(--hipatec-color-surface); }
+button { min-height: 44px; padding: var(--hipatec-space-2) var(--hipatec-space-3); font: inherit; color: var(--hipatec-color-brand); background: var(--hipatec-color-surface); border: 1px solid currentColor; border-radius: var(--hipatec-radius-sm); cursor: pointer; }
+:focus-visible { outline: var(--hipatec-focus-width) solid var(--hipatec-focus-ring); outline-offset: var(--hipatec-focus-offset); }
+p { line-height: 1.5; }

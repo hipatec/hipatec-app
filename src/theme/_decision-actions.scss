@@ -1,0 +1,12 @@
+/* Opt-in apenas para grupos de decisão; nunca aplicado a toolbars/posts. */
+@mixin group {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  > button, > a, > ion-button {
+    min-height: 44px;
+    max-width: 100%;
+    white-space: normal;
+  }
+}

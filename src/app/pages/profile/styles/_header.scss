@@ -4,124 +4,110 @@
 }
 
 .cover-banner {
-  width: 100%;
-  height: 150px;
-  position: relative;
+  aspect-ratio: 3 / 1;
+  background: var(--hipatec-color-surface-tint);
+  border-radius: var(--hipatec-radius-md);
+  max-height: 220px;
   overflow: hidden;
-  border-radius: 12px;
+  width: 100%;
+
+  img { display: block; height: 100%; object-fit: cover; width: 100%; }
 }
 
+// A foto sobrepõe a borda inferior da capa; a linha de ações reserva a metade que fica abaixo dela.
 .profile-info-container {
-  min-height: 198px;
-  padding: 64px 20px 8px;
+  --perfil-avatar: 112px;
+  display: flex;
+  flex-direction: column;
+  padding: var(--hipatec-space-3) var(--hipatec-space-2) var(--hipatec-space-4);
   position: relative;
-  z-index: 5;
 }
 
 .avatar-box {
-  position: absolute;
-  top: -58px;
-  left: 20px;
-  background: #ffffff;
-  padding: 4px;
+  background: var(--hipatec-color-surface);
   border-radius: 50%;
-  display: inline-block;
+  left: var(--hipatec-space-2);
+  line-height: 0;
+  padding: 4px;
+  position: absolute;
+  top: calc(var(--perfil-avatar) / -2 - 4px);
 
-  .profile-avatar {
-    --avatar-size: 108px;
-    border: 1px solid #999999;
-  }
+  .profile-avatar { --avatar-size: var(--perfil-avatar); }
+}
+
+.profile-actions {
+  align-items: flex-start;
+  display: flex;
+  justify-content: flex-end;
+  min-height: calc(var(--perfil-avatar) / 2 + var(--hipatec-space-2));
 }
 
 .profile-details {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--hipatec-space-3);
   min-width: 0;
-  width: 100%;
 
-  .user-meta {
-    .user-name { color: #472b7a; font-size: 24px; font-weight: 700; margin: 0; }
-    .user-username { color: #666666; font-size: 16px; margin: 0; }
-    .user-role { color: #7b59b8; font-size: 15px; font-weight: 500; margin: 4px 0 0; }
-  }
+  .user-meta { display: grid; gap: 2px; }
+  .user-name { color: var(--hipatec-color-brand); font-size: 24px; font-weight: 700; line-height: 1.25; margin: 0; overflow-wrap: anywhere; }
+  .user-username { color: var(--hipatec-color-text-muted); font-size: 15px; margin: 0; overflow-wrap: anywhere; }
+  .user-role { color: var(--hipatec-color-brand-soft); font-size: 14px; font-weight: 600; margin: 2px 0 0; }
 
-  .user-bio { color: #444444; font-size: 16px; line-height: 1.5; margin: 4px 0 0; max-width: 760px; }
-
-  .profile-summary-row { align-items: center; display: flex; gap: 16px; }
+  .user-bio { color: var(--hipatec-color-text); font-size: 16px; line-height: 1.5; margin: 0; max-width: 62ch; overflow-wrap: anywhere; white-space: pre-line; }
+  .user-bio.vazia { color: var(--hipatec-color-text-muted); }
 
   .profile-stats {
     display: flex;
     flex-wrap: wrap;
-    gap: 16px;
+    gap: var(--hipatec-space-2) var(--hipatec-space-5);
+    margin: 0;
+    padding: 0;
 
-    .stats-item {
-      color: #472b7a;
-      display: flex;
-      gap: 4px;
-      align-items: center;
-      font-size: 16px;
-      strong { color: #472b7a; font-weight: 700; }
-      span { color: #472b7a; }
-    }
+    .stats-item { align-items: baseline; color: var(--hipatec-color-text-muted); display: flex; font-size: 15px; gap: var(--hipatec-space-1); }
+    strong { color: var(--hipatec-color-text); font-variant-numeric: tabular-nums; font-weight: 700; }
   }
 }
 
 .btn-edit-profile {
-  position: absolute;
-  top: 24px;
-  right: 20px;
-  height: 38px;
-  min-width: 112px;
-  padding: 0 18px;
-  background: #ffffff;
-  color: #472b7a;
-  border: 1px solid #472b7a;
-  border-radius: 20px;
+  background: var(--hipatec-color-surface);
+  border: 1px solid var(--hipatec-color-brand);
+  border-radius: var(--hipatec-radius-pill);
+  color: var(--hipatec-color-brand);
+  cursor: pointer;
+  font: inherit;
   font-size: 14px;
   font-weight: 700;
-  cursor: pointer;
-  box-shadow: 0 2px 8px rgba(71, 43, 122, 0.12);
-}
+  min-height: max(40px, var(--hipatec-target-min));
+  min-width: 112px;
+  padding: 0 var(--hipatec-space-4);
+  transition: background-color 160ms ease-out;
 
-.btn-edit-profile:hover,
-.btn-edit-profile:focus-visible {
-  background: #f4effb;
-  outline: 2px solid #bda9df;
-  outline-offset: 2px;
+  &:hover:not(:disabled) { background: var(--hipatec-color-surface-soft); }
+  &:disabled { cursor: not-allowed; opacity: .6; }
 }
 
 .btn-edit-profile.following {
-  background: #472b7a;
+  background: var(--hipatec-color-brand);
   color: #ffffff;
+
+  &:hover:not(:disabled) { background: var(--hipatec-color-brand-strong); }
 }
 
+.erro-seguimento { margin: 0 var(--hipatec-space-2) var(--hipatec-space-3); }
+
 @media (max-width: 720px) {
-  .cover-banner { height: 112px; }
+  .cover-banner { border-radius: 0; }
 
   .profile-info-container {
-    min-height: 238px;
-    padding: 70px 16px 8px;
+    --perfil-avatar: 88px;
+    padding: var(--hipatec-space-2) var(--hipatec-space-4) var(--hipatec-space-3);
   }
 
-  .avatar-box {
-    top: -48px;
-    left: 16px;
-    .profile-avatar { --avatar-size: 88px; }
-  }
-
-  .btn-edit-profile {
-    top: 16px;
-    right: 16px;
-    height: 36px;
-    min-width: 104px;
-    padding: 0 14px;
-  }
-
-  .profile-details { gap: 9px; }
-  .profile-details .user-meta .user-name { font-size: 21px; }
-  .profile-details .user-meta .user-role { font-size: 14px; }
+  .avatar-box { left: var(--hipatec-space-4); }
+  .profile-details { gap: var(--hipatec-space-2); }
+  .profile-details .user-name { font-size: 21px; }
   .profile-details .user-bio { font-size: 15px; }
-  .profile-details .profile-summary-row { gap: 8px; width: 100%; }
-  .profile-details .profile-stats { gap: 8px 12px; font-size: 14px; }
+  .profile-details .profile-stats { gap: var(--hipatec-space-1) var(--hipatec-space-4); }
+  .profile-details .profile-stats .stats-item { font-size: 14px; }
+  .erro-seguimento { margin-inline: var(--hipatec-space-4); }
 }

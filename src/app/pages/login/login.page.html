@@ -8,10 +8,10 @@
 
       
 
-      <h2 class="login-title">{{ role === 'estudantes' ? 'Login Estudante' : 'Login Mentora' }}</h2>
+      <h2 class="login-title">{{ role === 'administradores' ? 'Login Administração' : role === 'estudantes' ? 'Login Estudante' : 'Login Mentora' }}</h2>
 
       <form novalidate #loginForm="ngForm" (ngSubmit)="login()">
-        <ion-segment class="role-toggle" [value]="role" (ionChange)="switchRole($event)">
+        <ion-segment aria-label="Tipo de conta" *ngIf="role !== 'administradores'" class="role-toggle" [value]="role" (ionChange)="switchRole($event)">
           <ion-segment-button value="estudantes">
             <ion-label>Estudante</ion-label>
           </ion-segment-button>
@@ -23,7 +23,8 @@
         <div class="input-group">
           <label for="login-identifier">E-mail ou usuário</label>
           <input [attr.aria-invalid]="tentou && !email ? true : null" aria-describedby="login-email-erro" id="login-identifier" name="identificador" type="text" [(ngModel)]="email" placeholder="Digite seu e-mail ou usuário" autocomplete="username" required />
-          <p id="login-email-erro" class="hipatec-state-error" role="alert" *ngIf="tentou && !email">Informe seu e-mail ou usuário.</p><small class="field-hint">Use o e-mail ou o nome de usuário do cadastro.</small>
+          <small class="field-hint">Use o e-mail ou o nome de usuário do cadastro.</small>
+          <p id="login-email-erro" class="hipatec-state-error" role="alert" *ngIf="tentou && !email">Informe seu e-mail ou usuário.</p>
         </div>
 
         <div class="input-group">
@@ -31,12 +32,12 @@
           <app-password-field [resetKey]="role"><input [attr.aria-invalid]="tentou && !password ? true : null" aria-describedby="login-senha-erro" id="login-password" name="senha" type="password" [(ngModel)]="password" placeholder="Digite sua senha" autocomplete="current-password" required /></app-password-field><p id="login-senha-erro" class="hipatec-state-error" role="alert" *ngIf="tentou && !password">Informe sua senha.</p>
         </div>
 
-        <p class="hipatec-state-error" role="alert" *ngIf="erro">{{ erro }}</p><button class="btn-login" type="submit" [disabled]="enviando">{{ enviando ? 'Entrando…' : 'Fazer login' }}</button>
+        <p class="hipatec-state-error" role="alert" *ngIf="erro && !enviando">{{ erro }}</p><button class="btn-login" type="submit" [disabled]="enviando">{{ enviando ? 'Entrando…' : 'Fazer login' }}</button>
       </form>
 
       <div class="login-footer-links">
         <a class="footer-link" routerLink="/forgot-password">Esqueceu sua senha?</a>
-        <a class="footer-link" routerLink="/cadastro">Não possui cadastro?</a>
+        <a *ngIf="role !== 'administradores'" class="footer-link" routerLink="/cadastro">Não possui cadastro?</a>
 
       </div>
 

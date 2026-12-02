@@ -1,5 +1,8 @@
-import { FeedbackNoticeComponent } from '../feedback-notice/feedback-notice.component';
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { origemLista } from '../../services/origem-lista';
+import { IdentidadeAtual } from '../../services/identidade-atual';
+import { timeout } from 'rxjs';
+import { FeedbackService } from '../../services/feedback.service';
+import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import {
   IonAvatar,
@@ -14,25 +17,25 @@ import {
   IonList,
   IonListHeader,
   IonPopover,
-  IonSearchbar,
   IonToolbar
 } from '@ionic/angular/standalone';
 import { Router } from '@angular/router';
-import { PerfilService } from '../../services/perfil.service';
 import { AuthService } from '../../services/auth.service';
-import { switchMap } from 'rxjs';
 import { AvatarComponent } from '../avatar/avatar.component';
 import { addIcons } from 'ionicons';
 import {
   bookOutline,
   briefcaseOutline,
   close,
+  compassOutline,
+  gridOutline,
   homeOutline,
   logOutOutline,
   notificationsOutline,
   personOutline,
+  schoolOutline,
   settingsOutline,
-  starOutline
+  shieldCheckmarkOutline
 } from 'ionicons/icons';
 
 @Component({
@@ -40,7 +43,8 @@ import {
   templateUrl: './navbar.component.html',
   styleUrls: ['./navbar.component.scss'],
   standalone: true,
-  imports: [FeedbackNoticeComponent,
+  providers: [IdentidadeAtual],
+  imports: [
     CommonModule,
     AvatarComponent,
     IonAvatar,
@@ -55,73 +59,38 @@ import {
     IonList,
     IonListHeader,
     IonPopover,
-    IonSearchbar,
     IonToolbar
   ]
 })
-export class NavbarComponent  implements OnInit, OnDestroy {
-  erroLogout = '';
-
-
-  private readonly profileUpdated = (event: Event) => {
-    const perfil = (event as CustomEvent).detail;
-    if (perfil?.nome || perfil?.usuario) this.profileName = perfil.nome || perfil.usuario;
-    const image = (event as CustomEvent<{ pfp?: string }>).detail?.pfp;
-    if (image) {
-      this.profileImage = image;
-      localStorage.setItem('pfpPerfil', image);
-    }
-  };
-  public userROLE: string = '';
-  public profileName = '';
-  public profileImage = '';
+export class NavbarComponent implements OnInit {
+  readonly identidade = inject(IdentidadeAtual);
+  get userROLE() { return this.identidade.role; }
+  get profileName() { return this.identidade.nome; }
+  get profileImage() { return this.identidade.foto; }
   public notificacoes: Array<{ tipo: string; texto: string; lida: boolean }> = [];
   
   constructor(
     public router: Router,
-    private perfilService: PerfilService,
-    private authService: AuthService
+    private authService: AuthService,
+    private feedback: FeedbackService
   ) {
     addIcons({
       bookOutline,
       briefcaseOutline,
       close,
+      compassOutline,
+      gridOutline,
       homeOutline,
       logOutOutline,
       notificationsOutline,
       personOutline,
+      schoolOutline,
       settingsOutline,
-      starOutline
+      shieldCheckmarkOutline
     });
   }
 
-  ngOnInit() {
-    window.addEventListener('hipatec-profile-updated', this.profileUpdated);
-    const cachedAvatar = localStorage.getItem('pfpPerfil');
-    if (cachedAvatar && !cachedAvatar.includes('ionicframework.com')) this.profileImage = cachedAvatar;
-    this.profileName = localStorage.getItem('perfilNome') || '';
-    this.loadUserProfile();
-  }
-
-  ngOnDestroy() {
-    window.removeEventListener('hipatec-profile-updated', this.profileUpdated);
-  }
-
-  private loadUserProfile() {
-    this.authService.sessao().pipe(switchMap(sessao => {
-      this.userROLE = sessao.role;
-      return this.perfilService.getPerfil(sessao.role, sessao.id);
-    })).subscribe({
-      next: profile => {
-        this.profileName = profile.nome || profile.usuario || '';
-        this.profileImage = profile.pfp || this.profileImage || '';
-        localStorage.setItem('perfil', String(profile.id));
-        localStorage.setItem('perfilNome', this.profileName);
-        if (this.profileImage) localStorage.setItem('pfpPerfil', this.profileImage);
-      },
-      error: () => { this.userROLE = ''; }
-    });
-  }
+  ngOnInit() { this.identidade.iniciar(); }
 
   get notificacoesNaoLidas() {
     return this.notificacoes.filter(notificacao => !notificacao.lida).length;
@@ -139,6 +108,8 @@ export class NavbarComponent  implements OnInit, OnDestroy {
     this.notificacoes = [];
   }
 
+  goToExplorar(popover: any) { popover.dismiss().then(() => this.router.navigate(['/explorar'])); }
+
   goToMeuAprendizado(popover: any) {
     popover.dismiss().then(() => this.router.navigate(['/aprendizado']));
   }
@@ -146,8 +117,15 @@ export class NavbarComponent  implements OnInit, OnDestroy {
     popover.dismiss().then(() => this.router.navigate(['/gestao-mentorias']));
   }
 
-  goToAdmin(popover: any) {
-    popover.dismiss().then(() => this.router.navigate(['/admin/perfis']));
+  /** Conta de administração (ou página /admin, onde o guard só deixa administração entrar). */
+  get contextoAdmin() {
+    return this.userROLE === 'administradores' || this.userROLE === 'administrador' || /^\/admin(?=$|[/?#])/.test(this.router.url);
+  }
+
+  goToAdmin(popover?: any) {
+    const navigate = () => this.router.navigate(['/admin']);
+    if (popover) popover.dismiss().then(navigate);
+    else navigate();
   }
   goToProfile(popover: any) {
     popover.dismiss().then(() => {
@@ -174,13 +152,14 @@ export class NavbarComponent  implements OnInit, OnDestroy {
   }
 
   goToSettings(popover: any) {
-    popover.dismiss().then(() => this.router.navigate(['/configuracoes']));
+    const origem = origemLista(this.router.url, '/profile');
+    popover.dismiss().then(() => this.router.navigate(['/configuracoes'], { queryParams: { origem } }));
   }
   logout(popover: any) {
     popover.dismiss().then(() => {
-      this.authService.logout().subscribe({
+      this.authService.logout().pipe(timeout(15000)).subscribe({
         next: () => { window.location.assign('/login'); },
-        error: () => { this.erroLogout = 'Não foi possível encerrar a sessão. Abra o menu e tente novamente.'; }
+        error: () => { this.feedback.erro('Encerramento não confirmado. Tente sair novamente pelo menu e confira se continua conectada.', true); }
       });
     });
   }

@@ -1,0 +1,36 @@
+<ion-content>
+  <main class="admin-shell">
+    <app-admin-page-header [titulo]="secao.titulo" [descricao]="secao.descricao" [carregando]="carregando" (atualizar)="carregar()" />
+    <p class="feed-state" *ngIf="carregando" role="status">Carregando…</p>
+    <div class="feed-state" *ngIf="erroCarga && !carregando" role="alert"><p>{{ erroCarga }}</p><button type="button" class="secundario" (click)="carregar()">Tentar novamente</button></div>
+
+    <section aria-label="Denúncias recebidas">
+      <p class="feed-state" *ngIf="denuncias.length === 0 && !erroCarga && !carregando">Nenhuma denúncia registrada.</p>
+      <div class="request-list">
+        <article class="request-card" *ngFor="let d of denuncias" [attr.data-status]="d.status">
+          <div class="request-body">
+            <h2>Protocolo {{ d.id }} · {{ motivoDenuncia(d) }}</h2>
+            <p class="request-meta">{{ d.comentarioId ? 'Resposta' : 'Publicação' }} · recebida em {{ d.criadoEm | date:'dd/MM/yyyy HH:mm' }}</p>
+            <p class="request-meta">Autoria: {{ autorPublico(d) }}</p>
+            <blockquote *ngIf="trecho(d) as texto">{{ texto }}</blockquote>
+            <p class="request-meta" *ngIf="!trecho(d)">Sem cópia do conteúdo nesta denúncia.</p>
+            <ng-container *ngIf="d.status === 'PENDENTE'; else decidida">
+              <ng-container *ngIf="decisoes[d.id] as decisao">
+              <label class="motivo" [for]="'motivo-d' + d.id">Justificativa</label>
+              <textarea [id]="'motivo-d' + d.id" rows="2" maxlength="500" [(ngModel)]="textos['d' + d.id]"></textarea>
+              <p *ngIf="decisao === 'MANTER'">A justificativa é necessária para registrar a decisão de manter o conteúdo.</p>
+              <div class="request-actions"><button type="button" class="secundario" [disabled]="enviando['d' + d.id]" (click)="cancelarDecisao(d)">Cancelar decisão</button><button type="button" [class.reject]="decisao === 'REMOVER'" [class.approve]="decisao === 'MANTER'" [disabled]="enviando['d' + d.id] || carregando" (click)="decidirDenuncia(d, decisao)">Confirmar decisão</button></div>
+              </ng-container>
+              <p class="hipatec-state-error" role="alert" *ngIf="erros['d' + d.id]">{{ erros['d' + d.id] }}</p>
+            </ng-container>
+            <ng-template #decidida><small>{{ d.decisao === 'REMOVIDO' ? 'Conteúdo removido' : 'Conteúdo mantido' }} em {{ d.decididoEm | date:'dd/MM/yyyy HH:mm' }} — “{{ d.justificativa }}”</small></ng-template>
+          </div>
+          <div class="request-actions" *ngIf="d.status === 'PENDENTE' && !decisoes[d.id]">
+            <button type="button" class="approve" [disabled]="enviando['d' + d.id] || carregando" [id]="'acao-d' + d.id + '-MANTER'" (click)="prepararDecisao(d, 'MANTER')">{{ enviando['d' + d.id] ? 'Processando…' : 'Manter' }}</button>
+            <button type="button" class="reject" [disabled]="enviando['d' + d.id] || carregando" [id]="'acao-d' + d.id + '-REMOVER'" (click)="prepararDecisao(d, 'REMOVER')">{{ enviando['d' + d.id] ? 'Processando…' : 'Remover conteúdo' }}</button>
+          </div>
+        </article>
+      </div>
+    </section>
+  </main>
+</ion-content>

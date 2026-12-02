@@ -1,0 +1,45 @@
+<ion-content>
+  <main class="aprendizado-shell">
+    <header class="page-header"><div><h1>Explorar</h1><p>Descubra oportunidades de aprendizado na Hipatec.</p></div></header>
+    <section class="suggestions-section" aria-labelledby="sugestoes-title">
+      <div class="suggestions-heading">
+        <div>
+          <h2 id="sugestoes-title">Cursos e mentorias</h2>
+          <p>Cursos e mentorias publicados na Hipatec.</p>
+        </div>
+        <select aria-label="Filtrar sugestões" [ngModel]="filtroSugestao" (ngModelChange)="alterarFiltroSugestao($event)">
+          <option>Todos</option>
+          <option>Mentoria</option>
+          <option>Curso</option>
+        </select>
+      </div>
+      <div class="catalogo-busca"><div class="catalogo-campo"><label for="busca-catalogo">Pesquisar cursos e mentorias</label>
+      <ion-searchbar id="busca-catalogo" mode="md" type="search" aria-label="Pesquisar cursos e mentorias" [value]="busca" (ionInput)="alterarBusca($event.detail.value || '')" placeholder="Título, descrição ou mentora" showClearButton="focus"></ion-searchbar>
+      </div><button type="button" class="hipatec-btn-secondary" data-limpar-busca (click)="limparBusca()">Limpar pesquisa</button></div>
+      <p role="status" *ngIf="avisoBusca">{{ avisoBusca }}</p>
+      <app-feedback-notice [mensagem]="erroCatalogo" [erro]="true" />
+      <button *ngIf="erroCatalogo" type="button" class="hipatec-btn-secondary" (click)="carregarCatalogo()">Tentar novamente</button>
+      <p *ngIf="carregandoCatalogo" role="status">Carregando catálogo…</p>
+      <div class="suggestions-grid" *ngIf="sugestoesPaginadas.length > 0">
+        <article tabindex="-1" class="suggestion-card hipatec-reading-focus" [appListaPosicao]="(sugestao.tipo === 'Curso' ? 'curso-' : 'mentoria-') + sugestao.id" *ngFor="let sugestao of sugestoesPaginadas">
+          <app-capa-imagem [tipo]="sugestao.tipo" [id]="sugestao.id" [revisao]="sugestao.capaRevisao" />
+          <div class="suggestion-copy">
+            <span>{{ sugestao.tipo }}</span>
+            <h3>{{ sugestao.titulo }}</h3>
+            <p class="catalogo-meta" *ngIf="sugestao.formato">{{ sugestao.formato }}</p><p class="catalogo-meta" *ngIf="sugestao.totalAulas !== undefined">{{ sugestao.totalAulas }} {{ sugestao.totalAulas === 1 ? 'aula' : 'aulas' }}</p>
+            <small>Mentora: {{ sugestao.mentora }}</small>
+          </div>
+          <ion-button fill="outline" [attr.aria-label]="'Ver detalhes de ' + sugestao.titulo" (click)="inscrever(sugestao)">Ver detalhes</ion-button>
+        </article>
+      </div>
+      <div class="feed-state" *ngIf="!carregandoCatalogo && !erroCatalogo && sugestoesPaginadas.length === 0">
+        {{ busca.trim() || filtroSugestao !== 'Todos' ? 'Nenhum resultado para esta pesquisa ou filtro.' : 'Nenhuma oportunidade de aprendizado disponível no momento.' }}
+      </div>
+      <div class="pagination-controls" *ngIf="totalPaginasSugestoes > 1">
+        <button type="button" (click)="mudarPagina(-1)" [disabled]="paginaSugestoes === 1">Anterior</button>
+        <span>Página {{ paginaSugestoes }} de {{ totalPaginasSugestoes }}</span>
+        <button type="button" (click)="mudarPagina(1)" [disabled]="paginaSugestoes === totalPaginasSugestoes">Próxima</button>
+      </div>
+    </section>
+  </main>
+</ion-content>

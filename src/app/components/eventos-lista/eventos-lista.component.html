@@ -1,0 +1,49 @@
+<section class="eventos" [class.evento-modal-conteudo]="modal" [attr.aria-labelledby]="modal ? null : 'eventos-disponiveis'" [attr.aria-label]="modal ? 'Informações do evento' : null">
+  <h2 *ngIf="!modal" id="eventos-disponiveis">Detalhes do evento</h2>
+  <ng-container *ngIf="!modal && temPublicos" [ngTemplateOutlet]="ajuda"></ng-container>
+  <p role="status" *ngIf="carregando">Carregando eventos…</p>
+  <p role="alert" *ngIf="erroCarga">{{ erroCarga }}</p>
+  <p role="alert" *ngIf="erro">{{ erro }}</p>
+  <p role="status" *ngIf="operando">Confirmando alteração…</p>
+  <p *ngIf="!carregando && !erroCarga && !eventos.length">Nenhum evento disponível neste mês.</p>
+  <article *ngFor="let e of eventos; trackBy: trackEvento" tabindex="-1" class="participacao-item hipatec-reading-focus" [attr.data-evento]="e.id">
+    <h4 *ngIf="!modal">{{ e.titulo }}</h4>
+    <ng-container *ngIf="modal; else dadosLista">
+      <dl class="evento-metadados">
+        <div><dt><ion-icon name="calendar-outline" aria-hidden="true" />Quando</dt><dd>{{ e.data | date:'dd/MM/yyyy':'UTC' }} · {{ e.horario || 'Dia inteiro' }}<small>Horário de Brasília</small></dd></div>
+        <div class="evento-estado"><dt>Estado</dt><dd>{{ e.estado === 'CANCELADO' ? 'Evento cancelado' : 'Evento ativo' }}</dd></div>
+        <div><dt><ion-icon name="eye-outline" aria-hidden="true" />Visibilidade</dt><dd>{{ e.visibilidade === 'PRIVADO' ? 'Pessoal e privado' : 'Compartilhado' }}<small>{{ e.meu ? 'Você organiza' : rotulo(e) }}</small></dd></div>
+        <div *ngIf="e.visibilidade === 'PUBLICO'"><dt><ion-icon name="people-outline" aria-hidden="true" />Inscrições</dt><dd>{{ disponibilidade(e) }}<small>{{ e.participantes }} inscrições ativas</small></dd></div>
+        <div *ngIf="e.local"><dt><ion-icon name="location-outline" aria-hidden="true" />Local ou link</dt><dd>{{ e.local }}</dd></div>
+      </dl>
+      <p *ngIf="e.descricao" class="evento-descricao">{{ e.descricao }}</p>
+    </ng-container>
+    <ng-template #dadosLista>
+    <p class="evento-data"><time>{{ e.data | date:'dd/MM/yyyy':'UTC' }} · {{ e.horario || 'Dia inteiro' }}</time><span> · horário de Brasília · {{ e.visibilidade === 'PRIVADO' ? 'Pessoal e privado' : 'Compartilhado' }}</span></p>
+    <p>{{ e.descricao }}</p><p *ngIf="e.local">Local ou link: {{ e.local }}</p>
+    <p>{{ rotulo(e) }}<ng-container *ngIf="e.visibilidade === 'PUBLICO'"> · {{ disponibilidade(e) }} · {{ e.participantes }} inscrições ativas</ng-container></p>
+    </ng-template>
+    <div class="evento-acoes">    <button *ngIf="e.meu" type="button" class="hipatec-btn-primary" aria-haspopup="dialog" [attr.aria-label]="'Editar evento ' + e.titulo" [disabled]="operando || carregando" (click)="editar.emit(e)">Editar evento</button>
+    <button *ngIf="!e.meu && !e.participacao && e.visibilidade === 'PUBLICO' && e.estado === 'ABERTO'" type="button" class="hipatec-btn-primary" [disabled]="operando || carregando || !e.aceitaInscricao" (click)="participar(e, 'ATIVA')" [attr.aria-label]="'Inscrever-me no evento · ' + e.titulo">Inscrever-me no evento</button>
+    <button *ngIf="e.participacao === 'ATIVA'" type="button" class="hipatec-btn-secondary" [disabled]="operando || carregando" (click)="participar(e, 'CANCELADA')" [attr.aria-label]="'Cancelar minha inscrição definitivamente · ' + e.titulo">Cancelar inscrição</button>
+    <button *ngIf="e.meu && e.estado === 'ABERTO'" type="button" class="hipatec-btn-secondary evento-cancelar" [disabled]="operando || carregando" (click)="cancelar(e)" [attr.aria-label]="'Cancelar evento · ' + e.titulo">Cancelar evento</button>
+    </div><details [class.evento-vagas]="modal" *ngIf="e.meu && e.visibilidade === 'PUBLICO' && e.estado === 'ABERTO'"><summary>Gerenciar vagas</summary><form [attr.aria-label]="'Inscrições de ' + e.titulo" *ngIf="e.meu && e.visibilidade === 'PUBLICO' && e.estado === 'ABERTO'" (ngSubmit)="capacidade(e)">
+      <label [for]="'modo-' + e.id">Inscrições</label>
+      <select [id]="'modo-' + e.id" name="modo" [ngModel]="modo(e)" (ngModelChange)="modos[e.id] = $event" [disabled]="operando">
+        <option value="LIMITADA">Vagas limitadas</option><option value="SEM_LIMITE">Sem limite interno</option><option value="FECHADA">Inscrições fechadas</option>
+      </select>
+      <ng-container *ngIf="modo(e) === 'LIMITADA'">
+        <label [for]="'cap-' + e.id">Quantidade de vagas</label>
+        <input [id]="'cap-' + e.id" name="capacidade" type="number" required min="1" max="10000" step="1" [disabled]="operando" [ngModel]="quantidade(e)" (ngModelChange)="quantidades[e.id] = $event">
+      </ng-container>
+      <button type="submit" class="hipatec-btn-secondary" [disabled]="operando || carregando || !valida(e)" [attr.aria-label]="'Salvar capacidade · ' + e.titulo">Salvar capacidade</button>
+      <p>Reduzir o limite abaixo das inscrições ativas é recusado. Fechar inscrições preserva quem já se inscreveu.</p>
+    </form></details>
+
+  </article>
+  <div *ngIf="modal && (temPublicos || erro || erroCarga)" class="evento-ajuda"><ng-container [ngTemplateOutlet]="ajuda"></ng-container></div>
+  <ng-template #ajuda>
+    <details *ngIf="temPublicos"><summary>Sobre inscrições e encontros</summary><p>Sem limite interno de inscrições não significa sala ou transmissão ilimitada. Permanecem os limites e permissões do provedor do encontro e o acesso autenticado à Hipatec.</p></details>
+    <button *ngIf="erro || erroCarga" type="button" class="hipatec-btn-secondary" [disabled]="operando || carregando" (click)="atualizar.emit()">Atualizar eventos</button>
+  </ng-template>
+</section>

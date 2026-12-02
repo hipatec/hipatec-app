@@ -1,0 +1,30 @@
+<label>Título da aula<input [name]="'aula-' + chave" [(ngModel)]="aula.titulo" required maxlength="160"></label>
+<label>Tipo da aula<select [value]="aula.tipo || 'LEGADO'" (change)="trocar($event)" [disabled]="ocupado || trocando || pendente" [attr.aria-describedby]="'tipo-nota-' + chave">
+ <option *ngIf="temLegado" value="LEGADO">Material legado · escolher tipo ao converter</option>
+ <option value="TEXTO">Texto</option><option value="PDF">PDF</option><option value="VIDEO">Vídeo</option>
+</select></label>
+<p class="nota" [id]="'tipo-nota-' + chave">Texto é exibido como texto simples. PDF até 10 MiB, sem conteúdo ativo; MP4 até 32 MiB, sem conversão de codecs. A biblioteca interna e referências anteriores continuam disponíveis.</p>
+<section *ngIf="aula.tipo === 'PDF' || aula.tipo === 'VIDEO'" aria-label="Arquivo da aula">
+ <p>{{ origem }}</p>
+ <label>Selecionar {{ aula.tipo === 'PDF' ? 'PDF' : 'MP4' }}
+  <input #picker type="file" [accept]="aula.tipo === 'PDF' ? '.pdf,application/pdf' : '.mp4,video/mp4'" [disabled]="ocupado || enviando || incerto" (change)="selecionar($event)">
+ </label>
+ <p *ngIf="arquivo">{{ arquivo.name }} · {{ arquivo.size }} bytes</p>
+ <iframe *ngIf="previewPdf" [src]="previewPdf" title="Prévia do PDF validado"></iframe>
+ <video *ngIf="preview && !previewPdf" [src]="preview" controls preload="metadata" playsinline aria-label="Prévia do vídeo selecionado"></video>
+ <button *ngIf="arquivo" type="button" [disabled]="ocupado || enviando" (click)="enviar()">{{ enviando ? 'Conferindo arquivo…' : incerto ? 'Verificar envio anterior' : 'Enviar arquivo' }}</button>
+ <button *ngIf="arquivo && !incerto" type="button" [disabled]="enviando" (click)="descartar()">Remover seleção</button>
+ <button *ngIf="incerto" type="button" [disabled]="ocupado || enviando || abandonando" (click)="abandonarIncerto()">Abandonar seleção sem vincular</button>
+ <button *ngIf="aula.link" type="button" [disabled]="ocupado || pendente" (click)="removerMaterial()">Remover material</button>
+</section>
+<p class="nota">Reservas de uploads sem referência salva podem ser liberadas após 24 horas, até 10 por conferência. Materiais salvos continuam ocupando espaço.</p>
+<button type="button" [disabled]="ocupado || pendente" (click)="conciliar()">{{ conciliando ? 'Conferindo reservas…' : 'Liberar espaço não usado' }}</button>
+<p *ngIf="mensagem" role="status" aria-live="polite">{{ mensagem }}</p>
+<ng-container [ngSwitch]="aula.tipo || 'LEGADO'">
+ <label *ngSwitchCase="'TEXTO'">Texto da aula<textarea [name]="'texto-' + chave" [(ngModel)]="aula.texto" required maxlength="20000"></textarea></label>
+ <label *ngSwitchCase="'PDF'">Referência interna do PDF<input type="text" [name]="'link-' + chave" [(ngModel)]="aula.link" [disabled]="pendente" required maxlength="2000" placeholder="material:aula.pdf"></label>
+ <label *ngSwitchCase="'VIDEO'">Referência do vídeo (biblioteca interna ou HTTPS externo)<input type="text" [name]="'link-' + chave" [(ngModel)]="aula.link" [disabled]="pendente" required maxlength="2000" placeholder="material:aula.mp4"></label>
+ <ng-container *ngSwitchDefault><p class="nota">Material anterior preservado. Para alterar seu conteúdo, escolha um tipo. Copie o texto e o link antes de converter se precisar dos dois.</p><div class="legado">{{ aula.texto }}</div><p>{{ aula.link }}</p></ng-container>
+</ng-container>
+
+<p *ngIf="aula.tipo === 'VIDEO'" class="nota">Referência HTTPS abre em nova aba. A matrícula protege a entrega do link aqui, mas o provedor externo controla o acesso ao vídeo. Não use URL pública para conteúdo que precisa permanecer restrito.</p>

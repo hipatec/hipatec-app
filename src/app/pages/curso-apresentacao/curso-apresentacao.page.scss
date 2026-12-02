@@ -1,0 +1,33 @@
+ion-content { --background: var(--hipatec-page-background); }
+.apresentacao-shell { width: min(960px, calc(100% - 32px)); margin: 0 auto; padding: 32px 0 64px; color: var(--hipatec-color-text); overflow-wrap: anywhere; }
+header { margin: 32px 0 24px; }
+h1 { color: var(--hipatec-color-brand); font-size: 2rem; margin: 0 0 12px; }
+h2 { font-size: 1.5rem; margin: 32px 0 16px; }
+h3 { font-size: 1.125rem; margin: 24px 0 8px; }
+p, li { line-height: 1.6; }
+.descricao { white-space: pre-line; max-width: 72ch; }
+dl { display: flex; flex-wrap: wrap; gap: 24px; margin: 24px 0; }
+dt { color: var(--hipatec-color-text-muted); } dd { margin: 4px 0 0; }
+.acoes { border-top: 1px solid var(--hipatec-color-border); margin-top: 32px; padding-top: 24px; }
+a:not(.hipatec-btn-primary) { color: var(--hipatec-color-brand); } .hipatec-btn-primary { display: inline-flex; }
+@media (max-width: 480px) { .acoes .hipatec-btn-primary { width: 100%; justify-content: center; } }
+
+.apresentacao-hero { display:grid; grid-template-columns:minmax(0, 2fr) minmax(0, 3fr); align-items:center; gap:24px; margin-block:32px; }
+.apresentacao-hero header { margin:0; }
+.apresentacao-capa { width:100%; border-radius:12px; }
+@media (max-width:640px) { .apresentacao-hero { grid-template-columns:1fr; } }
+
+.back-link { display: inline-flex; align-items: center; min-height: max(44px, var(--hipatec-target-min)); }
+
+.curso-apresentacao-conteudo {
+  margin-top: var(--hipatec-space-4);
+  padding: var(--hipatec-space-6);
+  border: 1px solid var(--hipatec-color-border);
+  border-radius: var(--hipatec-radius-md);
+  background: var(--hipatec-color-surface);
+  box-shadow: var(--hipatec-shadow-card);
+}
+.curso-apresentacao-conteudo .apresentacao-hero { margin-top: 0; }
+@media (max-width: 600px) { .curso-apresentacao-conteudo { padding: var(--hipatec-space-4); } }
+
+.acoes > button { display: flex; margin-left: auto; min-height: 44px; max-width: 100%; white-space: normal; }

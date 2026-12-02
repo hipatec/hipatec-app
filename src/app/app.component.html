@@ -1,6 +1,8 @@
 <ion-app>
   <app-navbar *ngIf="showNavbar"></app-navbar>
+  <p *ngIf="consultandoAcesso()" class="session-loading" role="status" aria-live="polite">Verificando sua sessão. Aguarde…</p>
   <div class="app-shell" [class.has-navbar]="showNavbar">
     <ion-router-outlet></ion-router-outlet>
   </div>
 </ion-app>
+<app-feedback-host />

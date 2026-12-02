@@ -1,0 +1,42 @@
+<ion-content>
+  <main class="admin-shell admin-review admin-conteudos">
+    <app-admin-page-header [titulo]="secao.titulo" [descricao]="secao.descricao" [carregando]="carregando" (atualizar)="carregar()" />
+    <p class="feed-state" *ngIf="carregando" role="status">Carregando…</p>
+    <div class="feed-state" *ngIf="erroCarga && !carregando" role="alert"><p>{{ erroCarga }}</p><button type="button" class="secundario" (click)="carregar()">Tentar novamente</button></div>
+
+    <section aria-label="Publicações e comentários">
+      <div class="request-list">
+        <article class="request-card" *ngFor="let m of remocoesPendentes">
+          <div class="request-body"><h2>Remoção pendente</h2><p>{{ m.comentarioId ? 'Comentário' : 'Publicação' }} · {{ m.motivo }}</p>
+            <p class="hipatec-state-error" role="alert" *ngIf="erros[m.comentarioId ? 'c' + m.comentarioId : 'p' + m.postId]">{{ erros[m.comentarioId ? 'c' + m.comentarioId : 'p' + m.postId] }}</p></div>
+          <div class="request-actions"><button type="button" class="reject" [disabled]="enviando[m.comentarioId ? 'c' + m.comentarioId : 'p' + m.postId] || carregando" (click)="moderar(m.postId, m.comentarioId, m.motivo)">{{ enviando[m.comentarioId ? 'c' + m.comentarioId : 'p' + m.postId] ? 'Processando…' : 'Retomar remoção' }}</button></div>
+        </article>
+        <article class="request-card" *ngFor="let p of publicacoes">
+          <div class="request-body"><h2>Publicação · {{ autorPublico(p.autorId) }}</h2><blockquote>{{ p.conteudo }}</blockquote>
+            <ng-container *ngIf="motivosAbertos['p' + p.id]">
+            <label class="motivo" [for]="'motivo-p' + p.id">Motivo da remoção</label>
+            <textarea [id]="'motivo-p' + p.id" maxlength="500" [(ngModel)]="textos['p' + p.id]"></textarea>
+              <div class="request-actions"><button type="button" class="secundario" [disabled]="enviando['p' + p.id]" (click)="cancelarRemocao('p' + p.id)">Cancelar remoção</button></div>
+            </ng-container>
+            <p class="hipatec-state-error" role="alert" *ngIf="erros['p' + p.id]">{{ erros['p' + p.id] }}</p>
+            <div class="request-actions"><button type="button" class="reject" [disabled]="enviando['p' + p.id] || carregando" [id]="'remover-p' + p.id" (click)="motivosAbertos['p' + p.id] ? moderar(p.id) : abrirMotivo('p' + p.id)">{{ enviando['p' + p.id] ? 'Processando…' : motivosAbertos['p' + p.id] ? 'Confirmar remoção' : 'Remover publicação' }}</button>
+              <button type="button" class="approve" [disabled]="carregandoComentarios[p.id]" (click)="carregarComentarios(p.id)">Ver comentários</button></div>
+            <p role="status" *ngIf="carregandoComentarios[p.id]">Carregando comentários…</p>
+            <p *ngIf="!carregandoComentarios[p.id] && comentarios[p.id]?.length === 0">Nenhum comentário disponível.</p>
+            <article *ngFor="let c of comentarios[p.id]">
+              <h3>Comentário · {{ autorPublico(c.autorId, c.autorNome) }}</h3><blockquote>{{ c.texto }}</blockquote>
+              <ng-container *ngIf="motivosAbertos['c' + c.id]">
+            <label class="motivo" [for]="'motivo-c' + c.id">Motivo da remoção do comentário</label>
+              <textarea [id]="'motivo-c' + c.id" maxlength="500" [(ngModel)]="textos['c' + c.id]"></textarea>
+              <div class="request-actions"><button type="button" class="secundario" [disabled]="enviando['c' + c.id]" (click)="cancelarRemocao('c' + c.id)">Cancelar remoção</button></div>
+            </ng-container>
+              <p class="hipatec-state-error" role="alert" *ngIf="erros['c' + c.id]">{{ erros['c' + c.id] }}</p>
+              <div class="request-actions"><button type="button" class="reject" [disabled]="enviando['c' + c.id] || carregando" [id]="'remover-c' + c.id" (click)="motivosAbertos['c' + c.id] ? moderar(p.id, c.id) : abrirMotivo('c' + c.id)">{{ enviando['c' + c.id] ? 'Processando…' : motivosAbertos['c' + c.id] ? 'Confirmar remoção' : 'Remover comentário' }}</button></div>
+            </article>
+          </div>
+        </article>
+      </div>
+      <p class="feed-state" *ngIf="!carregando && !erroCarga && publicacoes.length === 0">Nenhuma publicação disponível.</p>
+    </section>
+  </main>
+</ion-content>

@@ -1,8 +1,9 @@
+@use "../../../theme/comment-composer" as composer;
 :host { display: block; }
 .post-detail-content { --background: #f7f4fb; }
 .post-detail-shell { box-sizing: border-box; margin: 0 auto; max-width: 760px; padding: 28px var(--hipatec-content-padding) 56px; }
-.back-link { background: transparent; border: 0; border-radius: var(--hipatec-radius-sm); color: var(--hipatec-color-brand-soft); cursor: pointer; display: inline-block; font: inherit; font-size: 14px; font-weight: 700; margin-bottom: var(--hipatec-space-4); min-height: var(--hipatec-target-min); padding: 0; text-decoration: none; }
-.back-link:hover { text-decoration: underline; }
+.back-link { background: transparent; border: 0; border-radius: var(--hipatec-radius-sm); color: var(--hipatec-color-brand-soft); cursor: pointer; display: inline-block; font: inherit; font-size: 14px; font-weight: 700; margin-bottom: var(--hipatec-space-4); min-height: max(44px, var(--hipatec-target-min)); padding: 0; text-decoration: none; }
+.back-link:hover { text-decoration: none; }
 .detail-card { background: var(--hipatec-color-surface); border: 1px solid #e7def1; border-radius: 18px; box-shadow: 0 10px 28px rgba(71, 43, 122, .09); overflow: visible; }
 .detail-header { --post-avatar-size: 44px; --post-avatar-size-mobile: 40px; padding: 22px var(--hipatec-space-5) var(--hipatec-space-4); }
 .comment-avatar { --avatar-size: 36px; }
@@ -21,8 +22,29 @@
 .comment-menu { right: 0; top: calc(100% + 2px); }
 .comment-content p { color: #4d4258; font-size: 14px; line-height: 1.45; margin: 4px 0 7px; overflow-wrap: anywhere; white-space: pre-wrap; }
 .reply-button { background: transparent; border: 0; border-radius: var(--hipatec-radius-sm); color: var(--hipatec-color-brand-soft); cursor: pointer; font-size: 12px; font-weight: 700; min-height: 28px; padding: 0; }
-.comment-composer { border-top: 1px solid #eee8f7; display: flex; gap: var(--hipatec-space-3); padding: 20px var(--hipatec-space-5) var(--hipatec-space-5); }
-.comment-composer textarea { background: #faf8fd; border: 1px solid #ddcfea; border-radius: var(--hipatec-radius-md); box-sizing: border-box; color: var(--hipatec-color-text); flex: 1; font: inherit; min-height: 70px; padding: var(--hipatec-space-3); resize: vertical; }
-.comment-composer textarea:focus-visible { border-color: var(--hipatec-color-brand-soft); }
+.comment-composer { border-top: 1px solid #eee8f7; display: flex; flex-direction: column; gap: var(--hipatec-space-2); padding: 12px var(--hipatec-space-5); }
+.comment-composer textarea { @include composer.campo; }
 .comment-composer button { align-self: flex-end; }
 @media (max-width: 620px) { .post-detail-shell { padding: 18px 12px 40px; } .detail-header { padding: 18px var(--hipatec-space-4) var(--hipatec-space-3); } .publication-body { padding: 16px 18px 20px; } .publication-body p { font-size: 18px; } .publication-actions { padding: var(--hipatec-space-2) var(--hipatec-space-3); } .comments-section { padding: 18px var(--hipatec-space-4) 6px; } .comment-composer { flex-direction: column; padding: var(--hipatec-space-4); } .comment-composer button { align-self: stretch; } }
+
+.character-count { margin: 0; text-align: right; font-size: 12px; }
+.reply-context { display: flex; flex-wrap: wrap; gap: var(--hipatec-space-3); align-items: center; font-size: 14px; overflow-wrap: anywhere; color: var(--hipatec-color-text); }
+.reply-context p { flex: 1; margin: 0; min-width: 160px; }
+.reply-context strong { color: var(--hipatec-color-brand); }
+
+.conversation-open { margin-left: var(--hipatec-space-4); }
+.conversation-back { margin-bottom: var(--hipatec-space-2); }
+.conversation-group { background: var(--hipatec-color-surface); }
+.conversation-group .comment-item:not(.conversation-context) { margin-inline-start: 18px; padding-inline-start: 16px; border-inline-start: 2px solid var(--hipatec-color-border); }
+.conversation-context { padding-bottom: var(--hipatec-space-4); }
+.comment-content .conversation-label { color: var(--hipatec-color-brand-soft); font-size: 12px; font-weight: 600; }
+.reply-button { min-height: var(--hipatec-target-min); }
+.reply-button:focus-visible { outline: 2px solid var(--hipatec-color-brand); outline-offset: 3px; }
+
+.reply-target { background: #fff; border-inline-start: 3px solid var(--hipatec-color-brand); padding: 0 0 0 12px; }
+.reply-target-heading { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; }
+.reply-target-heading p { flex: 1 1 160px; margin: 0; color: var(--hipatec-color-text); font-size: 14px; }
+.reply-target strong { color: var(--hipatec-color-brand); overflow-wrap: anywhere; }
+.reply-target blockquote { margin: 8px 0 4px; color: var(--hipatec-color-text-muted); font-size: 14px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+.comment-composer button { min-height: 44px; }
+.draft-warning p { margin: 0 0 8px; }

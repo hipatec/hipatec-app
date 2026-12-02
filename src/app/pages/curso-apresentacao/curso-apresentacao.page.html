@@ -1,0 +1,28 @@
+<ion-content><main class="apresentacao-shell">
+ <a class="back-link" [routerLink]="destinoOrigem">{{ rotuloRetorno }}</a>
+ <div class="curso-apresentacao-conteudo">
+ <p *ngIf="carregando" role="status">Carregando apresentação…</p>
+ <app-feedback-notice [mensagem]="erro" [erro]="true" />
+ <button *ngIf="erro || incerta" type="button" class="hipatec-btn-secondary" [disabled]="ocupada || carregando" (click)="carregar()">Verificar inscrição e atualizar</button>
+ <ng-container *ngIf="curso as c">
+  <div class="apresentacao-hero"><app-capa-imagem class="apresentacao-capa" tipo="Curso" [id]="c.id" [revisao]="c.capaRevisao" [prioritaria]="true" />
+  <header><h1>{{ c.titulo }}</h1><p>Curso com {{ mentora }}</p></header></div>
+  <dl><div><dt>Modalidade</dt><dd>{{ c.formato || 'A definir' }}</dd></div><div *ngIf="c.instituicao"><dt>Instituição</dt><dd>{{ c.instituicao }}</dd></div><div><dt>Programa</dt><dd>{{ c.totalAulas }} {{ c.totalAulas === 1 ? 'aula' : 'aulas' }}</dd></div></dl>
+  <h2>Sobre o curso</h2>
+  <p class="descricao">{{ (c.descricao || '').trim() || 'Descrição ainda não informada.' }}</p>
+
+  <section aria-labelledby="programa"><h2 id="programa">O que você vai aprender</h2>
+   <p *ngIf="!c.modulos.length">Programa ainda não informado.</p>
+   <div *ngFor="let m of c.modulos"><h3>{{ m.titulo }}</h3><ul><li *ngFor="let a of m.aulas">{{ a.titulo }}</li></ul></div>
+  </section>
+  <section class="acoes" aria-label="Inscrição">
+   <ng-container *ngIf="c.dona; else estudante"><p>Você é a autora deste curso.</p><a class="hipatec-btn-primary" [routerLink]="['/gestao-mentorias/cursos', c.id, 'editar']" [queryParams]="{origem}">Gerir conteúdo</a></ng-container>
+   <ng-template #estudante>
+    <ng-container *ngIf="c.inscrita; else inscrever"><p role="status">Sua inscrição está ativa.</p><a #acessar *ngIf="c.publicado" class="hipatec-btn-primary" [routerLink]="['/aprendizado/cursos', c.id]" [queryParams]="{origem}">{{ c.concluidas ? 'Continuar curso' : 'Acessar curso' }}</a></ng-container>
+    <ng-template #inscrever><button *ngIf="c.publicado" type="button" class="hipatec-btn-primary" [disabled]="ocupada || incerta" (click)="participar()">{{ ocupada ? 'Confirmando inscrição…' : 'Inscrever-me no curso' }}</button></ng-template>
+    <p *ngIf="!c.publicado">Curso temporariamente indisponível.</p>
+   </ng-template>
+  </section>
+ </ng-container>
+ </div>
+</main></ion-content>

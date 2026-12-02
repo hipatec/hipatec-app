@@ -1,10 +1,13 @@
 <ion-content>
   <main class="management-shell">
 
-    <h1>Gestão de mentorias</h1>
+    <a *ngIf="modoEditor" [routerLink]="destinoGestao">{{ rotuloRetorno }}</a>
+    <h1>{{ modoEditor ? 'Editar mentoria' : 'Gestão de mentorias' }}</h1>
+    <p *ngIf="editorCriado && !modoEditor" role="status">Conteúdo criado. <a [routerLink]="editorCriado">Abrir editor do conteúdo criado</a></p>
+    <ng-container *ngIf="!modoEditor && !edicao">
     <p class="subtitle">Crie, acompanhe e configure os conteúdos que você ministra.</p>
     <section class="management-summary">
-      <article><strong>{{ carregando || erro ? '—' : conteudos.length }}</strong><span>conteúdos ativos</span></article>
+      <article><strong>{{ carregando || erro ? '—' : conteudos.length }}</strong><span>conteúdos cadastrados</span></article>
       <article><strong>—</strong><span>matrículas recebidas</span></article>
       <article><strong>—</strong><span>conclusão média</span></article>
     </section>
@@ -33,10 +36,70 @@
     <button *ngIf="erro" type="button" class="hipatec-btn-secondary" (click)="carregar()">Tentar novamente</button>
     <p *ngIf="carregando" role="status">Carregando conteúdos…</p>
     <div class="content-list" *ngIf="conteudos.length > 0">
-      <article class="content-card" *ngFor="let item of conteudos">
-        <div class="cover"></div><div><span class="status">Publicado</span><h3>{{ item.titulo }}</h3><p>{{ item.descricao }}</p><small>{{ item.tipo }} · {{ item.formato }}</small></div>
+      <article tabindex="-1" [appListaPosicao]="(item.tipo === 'Curso' ? 'curso-' : 'mentoria-') + item.id" class="content-card hipatec-reading-focus" *ngFor="let item of conteudos">
+        <app-capa-imagem class="content-cover" [tipo]="item.tipo" [id]="item.id" [revisao]="item.capaRevisao" />
+        <div class="content-info">
+          <span class="content-type"><ion-icon [name]="item.tipo === 'Curso' ? 'book-outline' : 'people-outline'" aria-hidden="true"></ion-icon>{{ item.tipo }}</span>
+          <h3>{{ item.titulo }}</h3>
+          <span class="status">{{ item.tipo === 'Mentoria' ? (item.estado === 'ABERTA' ? 'Aberta' : item.estado === 'ENCERRADA' ? 'Encerrada' : 'Status não informado') : item.publicado ? 'Publicado' : 'Rascunho' }}</span>
+          <p class="content-meta" *ngIf="item.formato">{{ item.formato }}</p>
+          <ng-container *ngIf="item.tipo === 'Mentoria'">
+            <p class="content-meta">{{ situacaoVagas(item) }}</p>
+            <p class="content-meta">{{ item.encontro ? (item.encontro | date:'dd/MM/yyyy HH:mm') + ' (horário de Brasília)' : 'Data a definir' }}</p>
+          </ng-container>
+        </div>
+        <div class="content-actions">
+          <a *ngIf="item.tipo === 'Curso'" class="hipatec-btn-secondary" [routerLink]="['/gestao-mentorias/cursos', item.id, 'editar']" [queryParams]="{origem: '/gestao-mentorias#curso-' + item.id}">Editar módulos e aulas</a>
+          <ng-container *ngIf="item.tipo === 'Mentoria'">
+            <a class="hipatec-btn-secondary" [routerLink]="['/gestao-mentorias/mentorias', item.id, 'editar']" [queryParams]="{origem: '/gestao-mentorias#mentoria-' + item.id}">Editar mentoria</a>
+            <button *ngIf="item.estado === 'ABERTA'" type="button" class="hipatec-btn-secondary" [disabled]="salvando" (click)="encerrar(item)">Encerrar mentoria</button>
+          </ng-container>
+        </div>
       </article>
     </div>
-    <p class="feed-state" *ngIf="!carregando && !erro && conteudos.length === 0">Nenhum conteúdo cadastrado.</p>
+    </ng-container>
+    <app-feedback-notice *ngIf="modoEditor || edicao" [mensagem]="erro" [erro]="true" />
+    <p *ngIf="modoEditor && carregando" role="status">Carregando mentoria…</p>
+    <button *ngIf="(modoEditor || edicao) && erro" type="button" [disabled]="capaOcupada || carregando" (click)="conferirVersaoSalva()">Conferir versão salva</button>
+    <form *ngIf="edicao as e" #form="ngForm" class="mentoria-edicao" (ngSubmit)="salvar()">
+      <h2>Dados da mentoria</h2>
+    <app-capa-editor tipo="Mentoria" [id]="e.id!" [versao]="e.versao!" [revisao]="e.capaRevisao" [bloqueada]="salvando || conflito" (ocupacao)="capaOcupada = $event" (atualizada)="capaAtualizada($event)" (pendencia)="capaPendente($event)" />
+      <section *ngIf="conflito" aria-label="Conciliar edição">
+        <p>Confira a versão salva antes de continuar; seu rascunho continua abaixo.</p>
+        <div *ngIf="baseNova as nova"><h3>Versão salva {{ nova.versao }}</h3><p>{{ nova.titulo }} · {{ nova.descricao }} · {{ nova.area }} · {{ nova.formato }} · {{ nova.capacidade }} vagas · {{ nova.encontro }} · {{ nova.linkEncontro }} · {{ nova.linkGravacao }}</p>
+        <button type="button" [disabled]="capaOcupada || carregando" (click)="reconciliar()">Editar versão salva e guardar rascunho para consulta</button></div>
+      </section>
+      <details *ngFor="let rascunho of rascunhos; let i = index" class="rascunho-preservado">
+      <summary>Rascunho local preservado {{ i + 1 }}</summary>
+      <p>O formulário usa a versão salva no servidor. Copie apenas as alterações que deseja reaplicar. Esta cópia fica disponível enquanto você permanece neste editor.</p>
+      <textarea readonly [value]="rascunho" [attr.aria-label]="'Rascunho local preservado ' + (i + 1)" rows="12"></textarea>
+    </details>
+      <label for="mentoria-titulo">Título</label><input [disabled]="salvando" id="mentoria-titulo" name="titulo" [(ngModel)]="e.titulo" required maxlength="160">
+      <label for="mentoria-descricao">Descrição</label><textarea [disabled]="salvando" id="mentoria-descricao" name="descricao" [(ngModel)]="e.descricao" maxlength="4000"></textarea>
+      <label for="mentoria-area">Área</label><input [disabled]="salvando" id="mentoria-area" name="area" [(ngModel)]="e.area" maxlength="160">
+      <label for="mentoria-formato">Formato</label><select [disabled]="salvando" id="mentoria-formato" name="formato" [(ngModel)]="e.formato" required><option>Online</option><option>Presencial</option><option>Híbrido</option></select>
+      <label for="mentoria-capacidade">Capacidade total (0 fecha inscrições)</label><input [disabled]="salvando" id="mentoria-capacidade" name="capacidade" type="number" [(ngModel)]="e.capacidade" required min="0" max="10000" step="1">
+      <fieldset class="encontro-ao-vivo" aria-describedby="encontro-como-funciona">
+        <legend>Encontro ao vivo</legend>
+        <p id="encontro-como-funciona" class="nota">Você cria a reunião no Google Meet com a sua conta e cola o link aqui. A Hipatec não cria a sala, não controla quem entra e não registra presença. {{ limitesMeet }}</p>
+        <label for="mentoria-encontro">Data e horário (horário de Brasília)</label>
+        <input [disabled]="salvando" id="mentoria-encontro" name="encontro" type="datetime-local" [min]="agora" [(ngModel)]="e.encontro" [attr.aria-invalid]="!!problemaEncontro" aria-describedby="encontro-problema">
+        @if (!presencial) {
+          <label for="mentoria-link">Link do Google Meet</label>
+          <input [disabled]="salvando" id="mentoria-link" name="link" type="url" inputmode="url" autocomplete="off" placeholder="https://meet.google.com/abc-defg-hij" [(ngModel)]="e.linkEncontro" maxlength="1000" [attr.aria-invalid]="!!problemaEncontro" aria-describedby="encontro-problema link-legado">
+          @if (linkLegado) { <p id="link-legado" class="nota">Este link não é do Google Meet e foi mantido do cadastro anterior; continua visível para as inscritas. Se trocar o link, use um do Meet.</p> }
+        } @else {
+          <p class="nota">Mentoria presencial não usa link online. O local ainda não tem campo próprio na Hipatec.@if (e.linkEncontro) { <strong> O link atual será removido ao salvar.</strong>}</p>
+        }
+        <p id="encontro-problema" class="hipatec-state-error" role="alert">{{ problemaEncontro }}</p>
+      </fieldset>
+      <label for="mentoria-gravacao">Link da gravação (opcional)</label><input [disabled]="salvando" id="mentoria-gravacao" name="gravacao" type="url" pattern="https://.+" [(ngModel)]="e.linkGravacao" maxlength="1000" aria-describedby="gravacao-nota">
+      <p id="gravacao-nota" class="nota">Compartilhe somente gravações feitas com o consentimento de quem participou. Quem consegue abrir o arquivo é definido pelo serviço onde ele está guardado; a Hipatec só mostra o link para você e as inscritas.</p>
+      <p>Encerramento não certifica conclusão. Inscrições canceladas não são reativadas.</p>
+      <p role="status" aria-live="polite" aria-atomic="true">{{ capaOcupada ? 'Salvando e conferindo capa. Aguarde para salvar o conteúdo ou sair.' : '' }}</p>
+      <div><button type="submit" class="hipatec-btn-primary" [disabled]="capaOcupada || salvando || conflito || form.invalid || !!problemaEncontro">{{ salvando ? 'Salvando…' : 'Salvar mentoria' }}</button>
+      <button type="button" class="hipatec-btn-secondary" [disabled]="salvando || capaOcupada" (click)="cancelarEdicao()">Descartar edição</button></div>
+    </form>
+    <p class="feed-state" *ngIf="!modoEditor && !edicao && !carregando && !erro && conteudos.length === 0">Nenhum conteúdo cadastrado.</p>
   </main>
 </ion-content>

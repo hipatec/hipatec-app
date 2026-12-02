@@ -1,0 +1,19 @@
+<ion-content [fullscreen]="true">
+  <div class="error-shell">
+    <header class="brand">
+      <img src="assets/logo_roxo.png" alt="Hipatec" width="112" height="112" />
+    </header>
+    <main aria-labelledby="error-title">
+      <span class="code">{{ codigo() }}</span>
+      <h1 #titulo class="hipatec-reading-focus" id="error-title" tabindex="-1">{{ estado().titulo }}</h1>
+      <p>{{ estado().mensagem }}</p>
+      @if (codigo() === 401) {
+        <a class="primary-action" routerLink="/login" [queryParams]="{ retorno: retorno() }">Entrar</a>
+      } @else if (codigo() === 500 && retorno()) {
+        <a class="primary-action" [routerLink]="destinoRetorno()">Tentar novamente</a>
+      } @else {
+        <a class="primary-action" routerLink="/">Voltar ao início</a>
+      }
+    </main>
+  </div>
+</ion-content>

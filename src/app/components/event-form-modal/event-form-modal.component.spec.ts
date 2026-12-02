@@ -1,14 +1,15 @@
 import { TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting, HttpTestingController } from '@angular/common/http/testing';
-import { AlertController, IonicModule, ModalController } from '@ionic/angular';
+import { IonicModule } from '@ionic/angular';
+import { AlertController, ModalController, provideIonicAngular } from '@ionic/angular/standalone';
 import { EventFormModalComponent, abrirModalEvento, podePublicarEvento } from './event-form-modal.component';
 
 describe('EventFormModalComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [EventFormModalComponent, IonicModule.forRoot({ animated: false })],
-      providers: [provideHttpClient(), provideHttpClientTesting()]
+      providers: [provideIonicAngular({ animated: false }), provideHttpClient(), provideHttpClientTesting()]
     }).compileComponents();
     localStorage.clear();
   });
@@ -28,6 +29,49 @@ describe('EventFormModalComponent', () => {
     campo.value = valor;
     campo.dispatchEvent(new Event('input', { bubbles: true }));
   }
+
+  it('E03 carrega edição no modal compartilhado, PUT versionado e conflito preserva rascunho', () => {
+    const { fixture, page, el, modalController } = criar(true);
+    const e = {id: 37, titulo:'Original', data:'2099-12-01', horario:'12:30:00', local:'Local', descricao:'Descrição', visibilidade:'PUBLICO', modoCapacidade:'SEM_LIMITE', capacidade:0, meu:true, versao:4, estado:'ABERTO'};
+    fixture.componentRef.setInput('evento', e); fixture.detectChanges();
+    expect(page.form.titulo).toBe('Original'); expect(page.form.horario).toBe('12:30');
+    expect(el.querySelector('.modal-title')?.textContent).toContain('Editar evento');
+    page.form.titulo='Editado'; page.atualizarAlterado();
+    const dismiss=spyOn(modalController,'dismiss'); page.salvar();
+    const http=TestBed.inject(HttpTestingController);
+    const req=http.expectOne(r=>r.url.endsWith('/eventos/37') && r.method==='PUT');
+    expect(req.request.body.versao).toBe(4); expect(req.request.body.modoCapacidade).toBe('SEM_LIMITE');
+    req.flush({}, {status:409,statusText:'Conflict'}); fixture.detectChanges();
+    expect(page.form.titulo).toBe('Editado'); expect(dismiss).not.toHaveBeenCalled();
+    expect(el.textContent).toContain('O evento mudou'); http.verify();
+  });
+
+  for (const modo of ['LIMITADA', 'SEM_LIMITE', 'FECHADA'] as const) it('E03 salva edição e só fecha após readback: ' + modo, () => {
+    const { fixture, page, modalController } = criar(true);
+    const e = {id:37,titulo:'Original',data:'2099-12-01',horario:null,local:'',descricao:'',visibilidade:'PUBLICO',modoCapacidade:modo,capacidade:modo==='LIMITADA'?3:0,meu:true,versao:4,estado:'CANCELADO',participantes:0};
+    fixture.componentRef.setInput('evento',e);fixture.detectChanges();
+    const dismiss=spyOn(modalController,'dismiss');const http=TestBed.inject(HttpTestingController);
+    page.form.titulo='Editado';page.salvar();
+    const put=http.expectOne(r=>r.method==='PUT');expect(put.request.body.versao).toBe(4);expect(put.request.body.modoCapacidade).toBe(modo);
+    expect(put.request.body.estado).toBeUndefined();expect(put.request.body.participantes).toBeUndefined();
+    put.flush({...e,titulo:'Editado',versao:5});expect(dismiss).not.toHaveBeenCalled();
+    const saved={...e,titulo:'Editado',versao:5};http.expectOne(r=>r.method==='GET'&&r.url.endsWith('/37')).flush(saved);
+    expect(dismiss).toHaveBeenCalledOnceWith(saved,'saved');http.verify();
+  });
+
+  it('E03 conflito confere versão atual sem fechar ou sobrescrever rascunho; descarte é explícito', async () => {
+    const {fixture,page,modalController,el}=criar(true);const http=TestBed.inject(HttpTestingController);
+    const e={id:37,titulo:'Antes',data:'2099-12-01',horario:null,local:'',descricao:'',visibilidade:'PUBLICO',modoCapacidade:'FECHADA',capacidade:0,versao:1,meu:true};
+    fixture.componentRef.setInput('evento',e);fixture.detectChanges();page.form.titulo='Rascunho';
+    const dismiss=spyOn(modalController,'dismiss');page.salvar();http.expectOne(r=>r.method==='PUT').flush({codigo:'VERSAO_CONCORRENTE'}, {status:409,statusText:'Conflict'});
+    fixture.detectChanges(); await fixture.whenStable(); expect(el.querySelector<HTMLInputElement>('#evento-titulo')!.disabled).toBeTrue();
+    page.salvar();http.expectNone(r=>r.method==='PUT');
+    page.conferir();http.expectOne(r=>r.method==='GET').flush({...e,titulo:'De outra aba',versao:2});
+    expect(page.form.titulo).toBe('Rascunho');expect(dismiss).not.toHaveBeenCalled();
+    expect(page.incerto).toBeTrue(); page.salvar(); http.expectNone(r=>r.method==='PUT');
+    page.usarVersaoAtual();expect(page.form.titulo).toBe('De outra aba');expect(page.incerto).toBeFalse();
+    page.form.titulo='Revisado';page.salvar();const put=http.expectOne(r=>r.method==='PUT');expect(put.request.body.versao).toBe(2);put.flush({}, {status:400,statusText:'Bad Request'});http.verify();
+  });
 
   it('usa o mesmo critério de papel do formulário anterior', () => {
     expect(podePublicarEvento('mentoras')).toBeTrue();
@@ -145,15 +189,41 @@ describe('EventFormModalComponent', () => {
     fixture.detectChanges();
     expect(page.form.titulo).toBe('Estudo');
     expect(page.form.data).toBe('2026-12-01');
-    expect(salvar.disabled).toBeFalse();
-    expect(el.querySelector('[role="alert"]')?.textContent).toContain('O servidor não confirmou');
-    salvar.click();
+    expect(salvar.disabled).toBeTrue();
+    expect(el.querySelector('[role="alert"]')?.textContent).toContain('Não foi possível confirmar');
+    page.repetirOriginal();
     const retry = http.expectOne(r => r.url.endsWith('/eventos'));
     expect(retry.request.body.requisicaoId).toBe(request.request.body.requisicaoId);
     retry.flush({ id: 7, ...retry.request.body, fuso: 'America/Sao_Paulo' }); tick();
     expect(modalController.dismiss).toHaveBeenCalledWith(jasmine.objectContaining({ id: 7 }), 'saved');
     http.verify();
   }));
+
+  it('capacidade explícita valida quantidade e timeout preserva envio original para conferência', fakeAsync(() => {
+    const { fixture, page, modalController } = criar(true);
+    spyOn(modalController, 'dismiss').and.resolveTo(true);
+    page.form.titulo='TEST';page.form.data='2099-12-01';page.form.privacidade='Público';page.form.capacidade=0;
+    expect(page.formularioValido).toBeFalse();page.form.modoCapacidade='SEM_LIMITE';expect(page.formularioValido).toBeTrue();
+    page.salvar();const http=TestBed.inject(HttpTestingController);const req=http.expectOne(r=>r.method==='POST');
+    expect(req.request.body.modoCapacidade).toBe('SEM_LIMITE');expect(req.request.body.capacidade).toBeNull();
+    tick(15001);fixture.detectChanges();expect(page.salvando).toBeFalse();expect(page.incerto).toBeTrue();expect(page.form.titulo).toBe('TEST');
+    page.conferir();http.expectOne(r=>r.url.includes('/intencoes/')).flush({id:99,titulo:'TEST'});tick();
+    expect(modalController.dismiss).toHaveBeenCalledWith(jasmine.objectContaining({id:99}),'saved');http.verify();
+  }));
+
+  it('I03 conferência ausente orienta repetir só o original sem expor identificação', () => {
+    const { page, modalController } = criar(true);
+    const http = TestBed.inject(HttpTestingController);
+    const dismiss = spyOn(modalController, 'dismiss');
+    page.form.titulo = 'Evento'; page.form.data = '2099-12-01';
+    page.form.modoCapacidade = 'SEM_LIMITE'; page.salvar();
+    http.expectOne(r => r.method === 'POST').flush({}, { status: 503, statusText: 'Unavailable' });
+    page.conferir(); http.expectOne(r => r.method === 'GET').flush(null);
+    expect(page.erroSalvar).not.toMatch(/identificação|chave/i);
+    expect(page.erroSalvar).toContain('envio original');
+    expect(page.incerto).toBeTrue(); expect(page.form.titulo).toBe('Evento');
+    expect(dismiss).not.toHaveBeenCalled(); http.expectNone(r => r.method === 'POST'); http.verify();
+  });
 
   describe('em um ion-modal real', () => {
     let alertas: string[];
@@ -187,6 +257,50 @@ describe('EventFormModalComponent', () => {
         await topo.dismiss();
         topo = await modalController.getTop();
       }
+    });
+
+    for (const regra of ['CAPACIDADE_INSUFICIENTE', 'VISIBILIDADE_COM_HISTORICO']) it('039 modal real permite corrigir regra ' + regra + ' e reenviar na mesma versão', async () => {
+      const evento = { id: 39, titulo: 'Original', data: '2099-12-01', horario: null, local: '', descricao: '', visibilidade: 'PUBLICO' as const, modoCapacidade: 'LIMITADA' as const, capacidade: 5, versao: 4, fuso: 'America/Sao_Paulo' };
+      const modal = await abrirModalEvento(TestBed.inject(ModalController), TestBed.inject(AlertController), true, evento);
+      await new Promise(resolve => setTimeout(resolve));
+      const http = TestBed.inject(HttpTestingController);
+      preencher(modal);
+      if (regra === 'CAPACIDADE_INSUFICIENTE') digitar(modal, '#evento-capacidade', '1');
+      else {
+        const select = modal.querySelector<HTMLSelectElement>('#evento-privacidade')!;
+        select.value = 'Privado'; select.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+      await new Promise(resolve => setTimeout(resolve));
+      modal.querySelector<HTMLButtonElement>('.evento-salvar')!.click();
+      const primeiro = http.expectOne(r => r.method === 'PUT');
+      expect(primeiro.request.body.versao).toBe(4);
+      primeiro.flush({ codigo: regra, mensagem: 'Revise o campo.' }, { status: 409, statusText: 'Conflict' });
+      await new Promise(resolve => setTimeout(resolve));
+      expect(modal.querySelector<HTMLInputElement>('#evento-titulo')!.disabled).toBeFalse();
+      expect(modal.querySelector<HTMLInputElement>('#evento-titulo')!.value).toBe('Alterado');
+      expect(modal.textContent).not.toContain('Repetir envio original');
+      expect(modal.textContent).toContain(regra === 'CAPACIDADE_INSUFICIENTE' ? 'Corrija a quantidade de vagas' : 'Mantenha a visibilidade pública');
+      if (regra === 'CAPACIDADE_INSUFICIENTE') expect(modal.querySelector<HTMLInputElement>('#evento-capacidade')!.disabled).toBeFalse();
+      if (regra === 'CAPACIDADE_INSUFICIENTE') digitar(modal, '#evento-capacidade', '3');
+      else {
+        const select = modal.querySelector<HTMLSelectElement>('#evento-privacidade')!;
+        expect(select.disabled).toBeFalse();
+        select.value = 'Público'; select.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+      await new Promise(resolve => setTimeout(resolve));
+      expect(modal.querySelector<HTMLButtonElement>('.evento-salvar')!.disabled).toBeFalse();
+      modal.querySelector<HTMLButtonElement>('.evento-salvar')!.click();
+      const corrigido = http.expectOne(r => r.method === 'PUT');
+      expect(corrigido.request.body.versao).toBe(4);
+      expect(corrigido.request.body.titulo).toBe('Alterado');
+      expect(corrigido.request.body.visibilidade).toBe('PUBLICO');
+      expect(corrigido.request.body.capacidade).toBe(regra === 'CAPACIDADE_INSUFICIENTE' ? 3 : 5);
+      const salvo = { ...evento, ...corrigido.request.body, versao: 5 };
+      corrigido.flush(salvo);
+      expect(modal.isConnected).toBeTrue();
+      const fechado = modal.onDidDismiss();
+      http.expectOne(r => r.method === 'GET').flush(salvo);
+      expect((await fechado).role).toBe('saved'); http.verify();
     });
 
     it('abre com classe compartilhada, título nomeando o diálogo e foco inicial no título', async () => {
@@ -233,5 +347,23 @@ describe('EventFormModalComponent', () => {
       expect(resultado.role).toBe('cancel');
       expect(alertas).toEqual(['Descartar alterações?']);
     });
+  });
+
+  it('mantém o foco dentro do modal: Tab no último controle volta ao primeiro e Shift+Tab no primeiro vai ao último', () => {
+    const { fixture } = criar(true);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    document.body.appendChild(el);
+    const controles = Array.from(el.querySelectorAll<HTMLElement>('button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled])')).filter(c => c.getClientRects().length);
+    const [primeiro, ultimo] = [controles[0], controles[controles.length - 1]];
+    ultimo.focus();
+    const tab = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true });
+    ultimo.dispatchEvent(tab);
+    expect(tab.defaultPrevented).toBeTrue();
+    expect(document.activeElement).toBe(primeiro);
+    const volta = new KeyboardEvent('keydown', { key: 'Tab', shiftKey: true, bubbles: true, cancelable: true });
+    primeiro.dispatchEvent(volta);
+    expect(document.activeElement).toBe(ultimo);
+    el.remove();
   });
 });

@@ -21,3 +21,5 @@
 @media (max-width: 600px) {
   :host { --hipatec-navbar-height: 56px; }
 }
+
+.session-loading { position: fixed; top: 1rem; left: 50%; transform: translateX(-50%); z-index: 10000; padding: 1rem; background: var(--ion-background-color, #fff); color: var(--ion-text-color, #32145f); border-radius: .5rem; box-shadow: 0 2px 8px #0002; }

@@ -1,0 +1,22 @@
+<ion-content>
+  <main class="admin-shell">
+    <app-admin-page-header titulo="Administração" descricao="Escolha uma área. Cada decisão administrativa fica registrada com autoria, data e motivo." [retorno]="null" rotuloAtualizar="Atualizar pendências" [carregando]="carregando" (atualizar)="carregar()" />
+
+    <nav aria-label="Áreas da administração">
+      <ul class="areas">
+        <li *ngFor="let area of areas">
+          <a class="area" [routerLink]="['/admin', area.id]">
+            <span class="area-titulo">{{ area.titulo }}</span>
+            <span class="area-descricao">{{ area.descricao }}</span>
+            <span class="area-estado" [attr.data-estado]="pendencias[area.id] === 'erro' ? 'erro' : pendencias[area.id] ? 'pendente' : null">{{ estado(area.id) }}</span>
+          </a>
+        </li>
+      </ul>
+    </nav>
+
+    <div class="feed-state" *ngIf="algumErro" role="alert">
+      <p>As áreas continuam acessíveis; as pendências não puderam ser verificadas agora.</p>
+      <button type="button" class="secundario" (click)="carregar()">Tentar novamente</button>
+    </div>
+  </main>
+</ion-content>

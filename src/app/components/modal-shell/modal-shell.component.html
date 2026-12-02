@@ -1,0 +1,13 @@
+
+    <header class="modal-header">
+      <h2 #tituloEl class="modal-title hipatec-reading-focus" [id]="tituloId" tabindex="-1">{{ titulo }}</h2>
+      <button type="button" class="modal-close" [attr.aria-label]="rotuloFechar" (click)="fechar.emit()">
+        <ion-icon name="close" aria-hidden="true"></ion-icon>
+      </button>
+    </header>
+    <div class="modal-body">
+      <ng-content />
+    </div>
+    <footer class="modal-footer">
+      <ng-content select="[modalFooter]" />
+    </footer>

@@ -21,6 +21,8 @@
 }
 
 .action-btn {
+  min-width: 44px;
+  min-height: max(44px, var(--hipatec-target-min));
   background: transparent;
   border: 0;
   cursor: pointer;
@@ -38,7 +40,7 @@
 .btn-like.active-like ion-icon { transform: scale(1.15); }
 .btn-like ion-icon { transition: transform 200ms cubic-bezier(.175, .885, .32, 1.275); }
 
-.active-repost { color: var(--hipatec-color-success); }
+.active-repost { color: var(--hipatec-color-brand); }
 
 @media (max-width: 768px) {
   :host { gap: var(--hipatec-space-1); margin-top: 10px; }
@@ -47,3 +49,5 @@
 @media (prefers-reduced-motion: reduce) {
   .btn-like ion-icon { transition: none; }
 }
+
+.action-login { color: var(--hipatec-color-brand); text-decoration: none; text-underline-offset: 3px; }

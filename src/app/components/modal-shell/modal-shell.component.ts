@@ -14,20 +14,7 @@ let proximoId = 0;
   selector: 'app-modal-shell',
   standalone: true,
   imports: [IonicModule],
-  template: `
-    <header class="modal-header">
-      <h2 #tituloEl class="modal-title" [id]="tituloId" tabindex="-1">{{ titulo }}</h2>
-      <button type="button" class="modal-close" [attr.aria-label]="rotuloFechar" (click)="fechar.emit()">
-        <ion-icon name="close" aria-hidden="true"></ion-icon>
-      </button>
-    </header>
-    <div class="modal-body">
-      <ng-content />
-    </div>
-    <footer class="modal-footer">
-      <ng-content select="[modalFooter]" />
-    </footer>
-  `,
+  templateUrl: './modal-shell.component.html',
   styleUrls: ['./modal-shell.component.scss']
 })
 export class ModalShellComponent {

@@ -1,0 +1,33 @@
+@use '../workspace-form/workspace-form.page';
+
+.conferencia { margin-top: 12px; }
+.conferencia button { min-height: var(--hipatec-target-min, 44px); padding: 8px 16px; border-radius: var(--hipatec-radius-sm, 8px); font: inherit; cursor: pointer; }
+.conferencia p { overflow-wrap: anywhere; }
+
+.senha-section { border-top: 1px solid var(--hipatec-color-border, #d9cee8); margin-top: 32px; padding-top: 24px; }
+.personal-section h2, .senha-section h2 { color: var(--hipatec-color-brand); font-size: 22px; margin: 0 0 20px; }
+.senha-section > p { line-height: 1.5; }
+.senha-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 20px 0; }
+.senha-grid .field:first-child { grid-column: 1 / -1; }
+.field-help { color: var(--hipatec-color-danger); font-weight: 400; margin: 0; }
+.field > p { font-weight: 400; line-height: 1.5; margin: 0; }
+.danger-zone { border-color: var(--hipatec-color-border); }
+.danger-zone h2 { color: var(--hipatec-color-danger); font-size: 18px; margin-bottom: 8px; }
+.danger-zone p, .senha-section > p { color: var(--hipatec-color-text-muted); font-size: 14px; line-height: 1.5; }
+.danger-zone .exclusao-button { align-self: flex-start; flex-shrink: 0; min-height: 44px; width: auto; color: var(--hipatec-color-danger); white-space: nowrap; }
+@media (max-width: 620px) { .senha-grid { grid-template-columns: 1fr; } .senha-grid .field:first-child { max-width: none; } .senha-section > button { width: 100%; } }
+
+
+
+.senha-section > button { min-height:44px; }
+
+.settings-content { padding: 0 12px; }
+.form-heading { margin-bottom: 28px; }
+.form-actions { border-top: 0; margin-top: 20px; padding-top: 0; }
+.personal-section, .senha-section { padding-bottom: 4px; }
+.field { min-width: 0; }
+@media (min-width: 760px) { .senha-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } .senha-grid .field:first-child { grid-column: auto; } }
+@media (max-width: 620px) { .settings-content { padding: 0; } }
+
+.senha-section > button { display: flex; margin-left: auto; }
+@media (max-width: 620px) { .danger-zone .exclusao-button { align-self: flex-end; } }

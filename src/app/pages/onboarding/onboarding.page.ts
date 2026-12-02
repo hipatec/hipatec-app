@@ -1,8 +1,9 @@
+import { mensagemErro } from '../../services/posts.service';
 import { CommonModule } from '@angular/common';
 import { Component } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
-import { IonicModule } from '@ionic/angular';
+import { IonHeader, IonToolbar, IonTitle, IonContent, IonButton, IonRadioGroup, IonRadio, IonItem, IonLabel } from '@ionic/angular/standalone';
 import {
   OnboardingRespostas,
   OnboardingService
@@ -13,7 +14,7 @@ import {
   standalone: true,
   templateUrl: './onboarding.page.html',
   styleUrls: ['./onboarding.page.scss'],
-  imports: [CommonModule, FormsModule, IonicModule]
+  imports: [CommonModule, FormsModule, IonHeader, IonToolbar, IonTitle, IonContent, IonButton, IonRadioGroup, IonRadio, IonItem, IonLabel]
 })
 export class OnboardingPage {
   etapa = 0;
@@ -100,6 +101,7 @@ export class OnboardingPage {
   }
 
   finalizar(): void {
+    if (this.enviando) return;
     if (!this.etapaValida()) {
       this.erro = 'Preencha as opções desta etapa.';
       return;
@@ -113,11 +115,9 @@ export class OnboardingPage {
         this.enviando = false;
         this.router.navigate(['/painel']);
       },
-      error: (erro: { error?: { message?: string } }) => {
+      error: erro => {
         this.enviando = false;
-        this.erro =
-          erro?.error?.message ??
-          'Não foi possível salvar suas respostas. Tente novamente.';
+        this.erro = mensagemErro(erro);
       }
     });
   }

@@ -1,0 +1,24 @@
+<app-modal-shell appContentModalFocus titulo="Excluir conta definitivamente" (fechar)="fechar()">
+    <div id="exclusao-consequencias" class="exclusao-consequencias">
+      <ul>
+        <li>Seu acesso, e-mail, nome, foto, biografia e seguidores serão removidos.</li>
+        <li>Seus eventos e inscrições serão removidos. Mentorias, encontros e cursos sob sua responsabilidade também serão removidos, junto com as inscrições vinculadas.</li>
+        <li>Suas publicações continuam visíveis como “conta excluída”.</li>
+        <li>Denúncias e evidências serão preservadas.</li>
+      </ul>
+      <p><strong>Não é possível desfazer.</strong></p>
+    </div>
+    <form class="content-form" (ngSubmit)="enviar()" [attr.aria-busy]="estado.enviando">
+      <div class="field"><label for="exclusao-senha">Senha atual</label>
+        <app-password-field rotuloSenha="senha atual"><input id="exclusao-senha" name="senha" type="password" autocomplete="current-password" [(ngModel)]="senha"
+          [disabled]="estado.enviando" aria-describedby="exclusao-consequencias" /></app-password-field></div>
+      <div class="field"><label for="exclusao-confirmacao">Digite EXCLUIR para confirmar</label>
+        <input id="exclusao-confirmacao" name="confirmacao" autocomplete="off" [(ngModel)]="confirmacao" [disabled]="estado.enviando" /></div>
+      <app-feedback-notice [mensagem]="erro" [erro]="true" />
+      <button type="submit" hidden></button>
+    </form>
+    <div modalFooter class="content-actions">
+      <button class="hipatec-btn-secondary" type="button" [disabled]="estado.enviando" (click)="fechar()">Cancelar</button>
+      <button class="hipatec-btn-danger" type="button" [disabled]="estado.enviando" (click)="enviar()">{{ estado.enviando ? 'Excluindo…' : 'Excluir definitivamente' }}</button>
+    </div>
+  </app-modal-shell>

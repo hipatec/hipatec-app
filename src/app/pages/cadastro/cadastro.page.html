@@ -1,4 +1,4 @@
-<div class="container" [class.role-mentoras]="role === 'mentoras'">
+<div class="container">
     
     <div class="panel-left">
       <a class="logo-box logo-link" routerLink="/" aria-label="Voltar para a página inicial da Hipatec">
@@ -11,9 +11,10 @@
     </div>
 
     <main>
+      <a class="mobile-logo logo-link" routerLink="/" aria-label="Voltar para a página inicial da Hipatec"><img src="assets/logo_hipatec_roxo.png" alt="Hipatec" /></a>
       <h1 class="register-title">Crie sua conta</h1>
 
-      <ion-segment [value]="role" (ionChange)="switchRole($event)" class="role-toggle">
+      <ion-segment [value]="role" (ionChange)="switchRole($event)" class="role-toggle" aria-label="Tipo de cadastro" [attr.aria-describedby]="role === 'mentoras' ? 'mentor-approval' : null">
         <ion-segment-button value="estudantes">
           <ion-label>Estudante</ion-label>
         </ion-segment-button>
@@ -21,30 +22,43 @@
           <ion-label>Mentora</ion-label>
         </ion-segment-button>
       </ion-segment>
+      <p *ngIf="role === 'mentoras'" id="mentor-approval" class="mentor-approval" role="status">Contas de mentora passam pela aprovação da equipe antes do primeiro acesso.</p>
 
       <div class="input-group">
         <label for="cadastro-nome">Nome completo</label>
-        <input type="text" required id="cadastro-nome" name="nome" aria-describedby="cadastro-nome-erro" [attr.aria-invalid]="tentou && !nome ? true : null" [(ngModel)]="nome" placeholder="digite seu nome completo" /><p id="cadastro-nome-erro" class="hipatec-state-error" role="alert" *ngIf="tentou && !nome">Preencha este campo.</p>
+        <input type="text" required id="cadastro-nome" name="nome" maxlength="100" autocomplete="name" [(ngModel)]="nome" placeholder="digite seu nome completo" [attr.aria-invalid]="mostrarErro('nome') ? true : null" aria-describedby="cadastro-nome-erro" (blur)="tocados.nome = true" />
+        <p id="cadastro-nome-erro" class="hipatec-state-error" role="alert" *ngIf="mostrarErro('nome')">{{ mostrarErro('nome') }}</p>
       </div>
 
       <div class="input-group">
         <label for="cadastro-dataNascimento">Data de nascimento</label>
-        <input type="text" required id="cadastro-dataNascimento" name="dataNascimento" aria-describedby="cadastro-dataNascimento-erro" [attr.aria-invalid]="tentou && !dataNascimento ? true : null" [(ngModel)]="dataNascimento" placeholder="dd / mm / aaaa" onfocus="(this.type='date')" onblur="(this.type='text')" /><p id="cadastro-dataNascimento-erro" class="hipatec-state-error" role="alert" *ngIf="tentou && !dataNascimento">Preencha este campo.</p>
+        <input type="date" required id="cadastro-dataNascimento" name="dataNascimento" [max]="hoje" autocomplete="bday" [(ngModel)]="dataNascimento" [attr.aria-invalid]="mostrarErro('dataNascimento') ? true : null" aria-describedby="cadastro-dataNascimento-erro" (blur)="tocados.dataNascimento = true" />
+        <p id="cadastro-dataNascimento-erro" class="hipatec-state-error" role="alert" *ngIf="mostrarErro('dataNascimento')">{{ mostrarErro('dataNascimento') }}</p>
       </div>
 
       <div class="input-group">
         <label for="cadastro-email">Email</label>
-        <input type="email" required id="cadastro-email" name="email" aria-describedby="cadastro-email-erro" [attr.aria-invalid]="tentou && !email ? true : null" [(ngModel)]="email" placeholder="seuemail@exemplo.com" /><p id="cadastro-email-erro" class="hipatec-state-error" role="alert" *ngIf="tentou && !email">Preencha este campo.</p>
+        <input type="email" required id="cadastro-email" name="email" maxlength="254" autocomplete="email" inputmode="email" [(ngModel)]="email" placeholder="seuemail@exemplo.com" [attr.aria-invalid]="mostrarErro('email') ? true : null" aria-describedby="cadastro-email-erro" (blur)="tocados.email = true" />
+        <p id="cadastro-email-erro" class="hipatec-state-error" role="alert" *ngIf="mostrarErro('email')">{{ mostrarErro('email') }}</p>
       </div>
 
       <div class="input-group">
         <label for="cadastro-usuario">Usuário</label>
-        <input type="text" required id="cadastro-usuario" name="usuario" aria-describedby="cadastro-usuario-erro" [attr.aria-invalid]="tentou && !usuario ? true : null" [(ngModel)]="usuario" placeholder="digite seu usuário" /><p id="cadastro-usuario-erro" class="hipatec-state-error" role="alert" *ngIf="tentou && !usuario">Preencha este campo.</p>
+        <input type="text" required id="cadastro-usuario" name="usuario" maxlength="100" autocomplete="username" autocapitalize="none" [(ngModel)]="usuario" placeholder="digite seu usuário" [attr.aria-invalid]="mostrarErro('usuario') ? true : null" aria-describedby="cadastro-usuario-erro" (blur)="tocados.usuario = true" />
+        <p id="cadastro-usuario-erro" class="hipatec-state-error" role="alert" *ngIf="mostrarErro('usuario')">{{ mostrarErro('usuario') }}</p>
       </div>
 
       <div class="input-group">
         <label for="cadastro-password">Senha</label>
-        <app-password-field [resetKey]="role"><input id="cadastro-password" aria-describedby="cadastro-senha-erro" [attr.aria-invalid]="tentou && !senha ? true : null" name="senha" autocomplete="new-password" type="password" required [(ngModel)]="senha" placeholder="digite sua senha" /></app-password-field><p id="cadastro-senha-erro" class="hipatec-state-error" role="alert" *ngIf="tentou && !senha">Informe sua senha.</p>
+        <app-password-field [resetKey]="role"><input id="cadastro-password" name="senha" autocomplete="new-password" type="password" required [(ngModel)]="senha" placeholder="mínimo de 8 caracteres" [attr.aria-invalid]="mostrarErro('senha') ? true : null" aria-describedby="cadastro-senha-dica cadastro-senha-erro" (blur)="tocados.senha = true" /></app-password-field>
+        <small id="cadastro-senha-dica" class="field-hint" *ngIf="!mostrarErro('senha')">Pelo menos 8 caracteres.</small>
+        <p id="cadastro-senha-erro" class="hipatec-state-error" role="alert" *ngIf="mostrarErro('senha')">{{ mostrarErro('senha') }}</p>
+      </div>
+
+      <div class="input-group">
+        <label for="cadastro-confirmacao">Confirmar senha</label>
+        <app-password-field [resetKey]="role" rotuloSenha="confirmação de senha"><input id="cadastro-confirmacao" name="confirmacao" autocomplete="new-password" type="password" required [(ngModel)]="confirmacao" placeholder="repita a senha" [attr.aria-invalid]="mostrarErro('confirmacao') ? true : null" aria-describedby="cadastro-confirmacao-erro" (blur)="tocados.confirmacao = true" /></app-password-field>
+        <p id="cadastro-confirmacao-erro" class="hipatec-state-error" role="alert" *ngIf="mostrarErro('confirmacao')">{{ mostrarErro('confirmacao') }}</p>
       </div>
 
       <p class="hipatec-state-error" role="alert" *ngIf="erro">{{ erro }}</p><button type="button" class="btn-register" [disabled]="enviando" (click)="cadastrar()">{{ enviando ? 'Enviando…' : 'Cadastrar' }}</button>

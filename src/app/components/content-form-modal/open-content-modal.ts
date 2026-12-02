@@ -12,7 +12,7 @@ export async function abrirModalConteudo(modals: ModalController, alerts: AlertC
     componentProps: { estado },
     cssClass: 'hipatec-modal',
     canDismiss: async () => !estado.enviando && (!estado.alterado || confirmarAcao(alerts, 'Descartar alterações?',
-      'Os dados preenchidos não foram salvos e serão perdidos.', 'Descartar'))
+      'O rascunho local será descartado. Um envio sem confirmação pode ter sido gravado; confira a gestão antes de criar novamente.', 'Descartar'))
   });
   await modal.present();
   return modal;

@@ -1,5 +1,4 @@
 <ion-content class="vagas-content">
-<app-feedback-notice [mensagem]="aviso" />
   <main class="vagas-shell">
     <header class="vagas-header">
       <div>
@@ -17,7 +16,7 @@
         <div class="results-heading">
           <div>
             <h2 id="resultados-title">Oportunidades abertas</h2>
-            <span>{{ vagasFiltradas.length }} vagas encontradas</span>
+            <span>{{ vagasFiltradas.length }} {{ vagasFiltradas.length === 1 ? 'vaga encontrada' : 'vagas encontradas' }}</span>
           </div>
           <ion-button *ngIf="podePublicarVaga" fill="solid" size="small" routerLink="/vagas/nova">Adicionar vaga</ion-button>
           <ion-button fill="clear" class="mobile-filter-button" (click)="limparFiltros()">
@@ -26,12 +25,14 @@
           </ion-button>
         </div>
 
+        <p *ngIf="loading" role="status">Carregando vagas…</p>
+        <p *ngIf="erro" role="alert">{{ erro }} <button type="button" (click)="carregar()">Tentar novamente</button></p>
         <div *ngIf="vagasFiltradas.length; else emptyState" class="vagas-list">
-          <article class="vaga-card" *ngFor="let vaga of vagasFiltradas" (click)="abrirVaga(vaga)">
+          <article class="vaga-card" *ngFor="let vaga of vagasFiltradas" tabindex="-1" (click)="abrirVaga(vaga, $event)">
             <div class="company-row">
               <div class="company-avatar" aria-hidden="true">{{ vaga.empresa.charAt(0) }}</div>
               <div class="company-name">{{ vaga.empresa }}</div>
-              <time>{{ vaga.publicada }}</time>
+              <time>{{ vaga.publicada.includes('T') ? (vaga.publicada | date:'dd/MM/yyyy') : vaga.publicada }}</time>
             </div>
             <h3>{{ vaga.titulo }}</h3>
             <p class="vaga-description">{{ vaga.descricao }}</p>
@@ -43,16 +44,17 @@
               <span class="tag" *ngFor="let tag of vaga.tags">{{ tag }}</span>
             </div>
             <div class="vaga-actions">
-              <button type="button" class="details-link" (click)="$event.stopPropagation(); abrirVaga(vaga)">Ver detalhes</button>
-              <button type="button" class="apply-button" (click)="$event.stopPropagation(); inscrever(vaga)" [attr.aria-label]="'Inscrever-se em ' + vaga.titulo">
-                Inscrever-se <ion-icon name="open-outline" aria-hidden="true"></ion-icon>
-              </button>
+              <button *ngIf="vaga.editavel" type="button" class="details-link" (click)="$event.stopPropagation(); editar(vaga)">Editar vaga</button>
+              <button type="button" class="details-link" (click)="$event.stopPropagation(); abrirVaga(vaga, $event)">Ver detalhes</button>
+              <a *ngIf="candidatura(vaga.url) as destino" class="apply-button" [href]="destino.url" target="_blank" rel="noopener noreferrer" (click)="$event.stopPropagation()" [attr.aria-label]="'Inscrever-se para ' + vaga.titulo + ' no site externo (abre em nova aba)'">
+                Inscrever-se <ion-icon [icon]="iconeExterno" aria-hidden="true"></ion-icon>
+              </a>
             </div>
           </article>
         </div>
 
         <ng-template #emptyState>
-          <div class="empty-state" role="status">
+          <div class="empty-state" role="status" *ngIf="!loading && !erro">
             <ion-icon name="briefcase-outline" aria-hidden="true"></ion-icon>
             <h3>Nenhuma vaga encontrada</h3>
             <p>Tente remover algum filtro ou fazer uma nova busca.</p>
@@ -69,40 +71,42 @@
 
         <fieldset>
           <legend>Identificação geral</legend>
-          <label for="vaga-busca">Buscar</label>
-          <ion-searchbar id="vaga-busca" [(ngModel)]="busca" placeholder="Palavras-chave" [debounce]="150"></ion-searchbar>
+          <label id="vaga-busca-label" for="vaga-busca-input">Buscar</label>
+          <ion-searchbar id="vaga-busca" mode="md" type="search"
+            aria-labelledby="vaga-busca-label" [(ngModel)]="busca"
+            placeholder="Palavras-chave" showClearButton="focus"></ion-searchbar>
           <label for="cargo">Cargo</label>
-          <select id="cargo" [(ngModel)]="cargo"><option>Todos</option><option>Desenvolvedora Front-end Júnior</option><option>Analista de Dados</option><option>Pessoa Engenheira de Software</option><option>Product Designer</option></select>
+          <select id="cargo" [(ngModel)]="cargo"><option>Todos</option><option *ngFor="let nome of opcoes('titulo')" [value]="nome">{{ nome }}</option></select>
           <label for="area">Área</label>
-          <select id="area" [(ngModel)]="area"><option>Todas</option><option>Tecnologia</option><option>Design</option></select>
+          <select id="area" [(ngModel)]="area"><option>Todas</option><option *ngFor="let nome of opcoes('area')" [value]="nome">{{ nome }}</option></select>
         </fieldset>
 
         <fieldset>
           <legend>Localização</legend>
           <label for="pais">País</label>
-          <select id="pais" [(ngModel)]="pais"><option>Todos</option><option>Brasil</option></select>
+          <select id="pais" [(ngModel)]="pais" (ngModelChange)="mudarPais()"><option>Todos</option><option *ngFor="let nome of opcoesLocalidade('pais')" [value]="nome">{{ nome }}</option></select>
           <label for="estado">Estado</label>
-          <select id="estado" [(ngModel)]="estado"><option>Todos</option><option>São Paulo</option><option>Rio de Janeiro</option></select>
+          <select id="estado" [(ngModel)]="estado" (ngModelChange)="mudarEstado()"><option>Todos</option><option *ngFor="let nome of opcoesLocalidade('estado')" [value]="nome">{{ nome }}</option></select>
           <label for="cidade">Cidade</label>
-          <select id="cidade" [(ngModel)]="cidade"><option>Todas</option><option>São Paulo</option><option>Rio de Janeiro</option></select>
+          <select id="cidade" [(ngModel)]="cidade"><option>Todas</option><option *ngFor="let nome of opcoesLocalidade('cidade')" [value]="nome">{{ nome }}</option></select>
         </fieldset>
 
         <fieldset>
           <legend>Perfil e requisitos</legend>
           <label for="formacao">Nível de formação</label>
-          <select id="formacao" [(ngModel)]="formacao"><option>Todas</option><option>Ensino Médio</option><option>Ensino Superior</option><option>Pós-Graduação</option></select>
+          <select id="formacao" [(ngModel)]="formacao"><option>Todas</option><option *ngFor="let nome of opcoes('formacao')" [value]="nome">{{ nome }}</option></select>
           <label for="senioridade">Experiência / Senioridade</label>
-          <select id="senioridade" [(ngModel)]="senioridade"><option>Todas</option><option>Estágio</option><option>Júnior</option><option>Pleno</option><option>Sênior</option><option>Especialista</option><option>Diretor</option></select>
+          <select id="senioridade" [(ngModel)]="senioridade"><option>Todas</option><option *ngFor="let nome of opcoes('senioridade')" [value]="nome">{{ nome }}</option></select>
           <label for="idioma">Idiomas</label>
-          <select id="idioma" [(ngModel)]="idioma"><option>Todos</option><option>Inglês Intermediário</option><option>Inglês Fluente</option><option>Espanhol Intermediário</option></select>
+          <select id="idioma" [(ngModel)]="idioma"><option>Todos</option><option *ngFor="let nome of opcoes('idiomas')" [value]="nome">{{ nome }}</option></select>
         </fieldset>
 
         <fieldset>
           <legend>Condições de trabalho</legend>
           <label for="modalidade">Modalidade</label>
-          <select id="modalidade" [(ngModel)]="modalidade"><option>Todas</option><option>Presencial</option><option>Híbrido</option><option>Remoto</option></select>
+          <select id="modalidade" [(ngModel)]="modalidade"><option>Todas</option><option *ngFor="let nome of opcoes('modalidade')" [value]="nome">{{ nome }}</option></select>
           <label for="contrato">Tipo de contrato</label>
-          <select id="contrato" [(ngModel)]="contrato"><option>Todos</option><option>CLT</option><option>PJ</option><option>Temporário</option><option>Estágio</option><option>Trainee</option></select>
+          <select id="contrato" [(ngModel)]="contrato"><option>Todos</option><option *ngFor="let nome of opcoes('contrato')" [value]="nome">{{ nome }}</option></select>
         </fieldset>
 
         <button type="button" class="clear-filters" (click)="limparFiltros()">Limpar filtros</button>
@@ -110,3 +114,43 @@
     </div>
   </main>
 </ion-content>
+
+<ion-modal class="hipatec-modal vaga-detalhe-modal" [isOpen]="detalheAberto"
+  (willDismiss)="aoFecharDetalhe()" (didDismiss)="restaurarFocoDetalhe()" #modalDetalhe>
+  <ng-template>
+    <app-modal-shell [titulo]="detalhe?.titulo || 'Detalhes da vaga'" rotuloFechar="Fechar detalhes da vaga" (fechar)="modalDetalhe.dismiss()">
+      <section class="vaga-detalhe" aria-label="Informações da vaga" [attr.aria-busy]="detalheCarregando">
+        <p *ngIf="detalheCarregando" role="status">Carregando detalhes da vaga…</p>
+        <div *ngIf="detalheErro" role="alert">
+          <p>{{ detalheErro }}</p>
+          <ion-button fill="outline" (click)="carregarDetalhe()">Tentar novamente</ion-button>
+        </div>
+        <ng-container *ngIf="detalhe as vaga">
+          <dl class="vaga-detalhe-metadados">
+            <div *ngFor="let item of metadadosDetalhe; trackBy: identificarMetadado">
+              <dt><ion-icon [name]="item.icone" aria-hidden="true"></ion-icon>{{ item.rotulo }}</dt>
+              <dd>{{ item.valor }}</dd>
+            </div>
+            <div>
+              <dt><ion-icon name="calendar-outline" aria-hidden="true"></ion-icon>Publicação</dt>
+              <dd><time *ngIf="dataPublicacaoDetalhe as data; else semData" [attr.datetime]="data">{{ data | date:'dd/MM/yyyy':'UTC' }}</time><ng-template #semData>Data não informada</ng-template></dd>
+            </div>
+          </dl>
+          <h3>Descrição</h3>
+          <p class="vaga-detalhe-descricao">{{ vaga.descricao || 'Descrição não informada.' }}</p>
+          <div class="vaga-detalhe-candidatura">
+            <h3>Candidatura</h3>
+            <ng-container *ngIf="candidaturaDetalhe as destino; else semCandidatura">
+              <p>Você sairá da Hipatec e abrirá {{ destino.hostname }} em uma nova aba. Verifique o site antes de compartilhar seus dados. A Hipatec não envia currículo nem registra sua candidatura.</p>
+            </ng-container>
+            <ng-template #semCandidatura><p>Não há link de candidatura disponível. A Hipatec não realiza candidaturas internas para esta vaga. Nenhuma inscrição foi realizada.</p></ng-template>
+          </div>
+        </ng-container>
+      </section>
+      <div modalFooter>
+        <a *ngIf="candidaturaDetalhe as destino; else fecharSemLink" class="hipatec-btn-primary vaga-inscrever" [href]="destino.url" target="_blank" rel="noopener noreferrer" aria-label="Inscrever-se no site externo (abre em nova aba)">Inscrever-se <ion-icon [icon]="iconeExterno" aria-hidden="true"></ion-icon></a>
+        <ng-template #fecharSemLink><button type="button" class="hipatec-btn-secondary" (click)="modalDetalhe.dismiss()">Fechar</button></ng-template>
+      </div>
+    </app-modal-shell>
+  </ng-template>
+</ion-modal>

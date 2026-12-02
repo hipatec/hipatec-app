@@ -1,0 +1,11 @@
+@use "../aprendizado/aprendizado.page";
+
+.catalogo-busca { display: flex; align-items: flex-end; gap: var(--hipatec-space-3); margin-block: 24px; }
+.catalogo-campo { flex: 1; min-width: 0; }
+.catalogo-campo label { display: block; font-weight: 600; color: var(--hipatec-color-text); margin-bottom: 8px; }
+ion-searchbar { --background:#faf8fd; --border-radius:0; --box-shadow:none; --color:#472b7a; --icon-color:#666; --clear-button-color:#666; --placeholder-color:#6b6b6b; --placeholder-opacity:1; padding:0; border:1px solid #ded6eb; border-radius:0; }
+ion-searchbar:focus-within { outline:2px solid #7b59b8; outline-offset:2px; }
+.suggestion-card { overflow:hidden; grid-template-rows:auto 1fr auto; }
+.suggestion-card app-capa-imagem { width:100%; }
+.catalogo-meta { margin:4px 0; }
+@media (max-width: 540px) { .catalogo-busca { align-items: stretch; flex-direction: column; } .catalogo-busca button { align-self: flex-start; } }

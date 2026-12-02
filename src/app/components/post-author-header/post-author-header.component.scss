@@ -22,7 +22,7 @@
   padding: 0;
   text-align: left;
 
-  &:hover .author-name { text-decoration: underline; }
+  &:hover .author-name { text-decoration: none; }
 }
 
 app-avatar { --avatar-size: var(--post-avatar-size, 36px); }

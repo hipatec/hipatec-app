@@ -1,3 +1,4 @@
+@use '../../../theme/decision-actions' as decisions;
 /* Estrutura, tamanho e rodapé vêm do app-modal-shell; campos de curso e mentoria. */
 :host {
   display: flex;
@@ -67,9 +68,7 @@
 
 
 .content-actions {
-  display: flex;
-  flex-wrap: wrap;
+  @include decisions.group;
   gap: var(--hipatec-space-2) var(--hipatec-space-3);
-  justify-content: flex-end;
   width: 100%;
 }

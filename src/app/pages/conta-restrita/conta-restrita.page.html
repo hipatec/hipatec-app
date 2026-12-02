@@ -1,0 +1,26 @@
+<div class="restricted-shell">
+<main class="restricted-account" aria-labelledby="titulo-restrito">
+  <h1 id="titulo-restrito">{{ estado ? titulos[estado.situacao] : 'Acesso restrito' }}</h1>
+  <p *ngIf="carregando" role="status">Verificando sua sessão. Aguarde…</p>
+  <ng-container *ngIf="estado as atual">
+    <p class="restriction-status" role="status">{{ mensagens[atual.situacao] }}</p>
+    <p>Esta sessão permite apenas excluir sua própria conta ou sair. Ela expira em cinco minutos e não dá acesso à comunidade ou aos conteúdos.</p>
+  </ng-container>
+    <div class="actions"><button type="button" class="hipatec-btn-primary" (click)="sair()" [disabled]="enviando">Sair</button></div>
+    <section class="restricted-danger" *ngIf="estado" aria-labelledby="restricted-delete-title">
+    <h2 id="restricted-delete-title">Excluir conta</h2>
+    <button #abrirBotao class="hipatec-btn-secondary delete-entry" *ngIf="estado && !confirmando" type="button" (click)="abrir()" [disabled]="enviando">Excluir minha conta</button>
+    <form *ngIf="estado && confirmando" (ngSubmit)="excluir()" aria-label="Confirmar exclusão da própria conta">
+      <p>A exclusão é definitiva. Seus dados privados e vínculos são removidos; publicações e registros vinculados podem permanecer associados a um perfil anônimo.</p>
+      <label for="senha-restrita">Senha atual</label>
+      <app-password-field rotuloSenha="senha atual"><input #senhaInput id="senha-restrita" name="senha" type="password" autocomplete="current-password" [(ngModel)]="senha" [disabled]="enviando" required /></app-password-field>
+      <label for="confirmacao-restrita">Digite EXCLUIR para confirmar</label>
+      <input id="confirmacao-restrita" name="confirmacao" [(ngModel)]="confirmacao" autocomplete="off" [disabled]="enviando" required />
+      <div class="actions"><button type="button" class="hipatec-btn-secondary" (click)="cancelar()" [disabled]="enviando">Cancelar</button><button type="submit" class="hipatec-btn-danger" [disabled]="enviando">{{ enviando ? 'Aguarde…' : 'Excluir definitivamente' }}</button></div>
+    </form>
+    </section>
+  <p *ngIf="erro" class="hipatec-state-error" role="alert">{{ erro }}</p>
+  <img class="restricted-logo" src="assets/logo_hipatec_roxo.png" alt="Hipatec" />
+</main>
+
+</div>

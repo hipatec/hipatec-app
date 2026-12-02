@@ -24,10 +24,13 @@
       <textarea [disabled]="estado.enviando" id="mentoria-descricao" maxlength="4000" name="descricao" rows="4" placeholder="Explique para quem é a mentoria e o que será desenvolvido." autocomplete="off"
         [(ngModel)]="form.descricao" (ngModelChange)="atualizarAlterado()"></textarea>
     </div>
+    <p class="form-hint">Após criar, você poderá selecionar e salvar a capa no editor.</p>
     <p class="form-hint"><span aria-hidden="true">*</span> Campos obrigatórios.</p>
   </form>
+  @if (intencao.pendente) { <p>O envio original continua em verificação. Os campos atuais serão preservados.</p> }
+  @if (intencao.podeRepetir) { <button type="button" [disabled]="estado.enviando" (click)="repetirOriginal()">Repetir envio original</button> }
   <div modalFooter class="content-actions">
     <button type="button" class="hipatec-btn-secondary" [disabled]="estado.enviando" (click)="cancelar()">Cancelar</button>
-    <button type="button" class="hipatec-btn-primary" [disabled]="!valido || estado.enviando" (click)="salvar()">Salvar mentoria</button>
+    <button type="button" class="hipatec-btn-primary" [disabled]="(!valido && !intencao.pendente) || estado.enviando" (click)="salvar()">{{ intencao.pendente ? 'Verificar envio anterior' : 'Salvar mentoria' }}</button>
   </div>
 </app-modal-shell>

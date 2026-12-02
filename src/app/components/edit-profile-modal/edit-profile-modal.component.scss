@@ -1,12 +1,128 @@
 @use '../content-form-modal/content-form-modal';
 
 :host { display: contents; }
-.preview-banner { background: var(--ion-color-light); }
-.banner-img { display: block; width: 100%; max-height: 150px; object-fit: cover; }
-.avatar-img { width: 80px; height: 80px; border-radius: 50%; object-fit: cover; }
-.preview-avatar-section, .preview-info-section { margin-top: var(--hipatec-space-4, 16px); }
-.preview-info-section { display: grid; gap: var(--hipatec-space-2, 8px); }
-.input-username-row { display: flex; align-items: center; gap: var(--hipatec-space-2, 8px); }
-input, textarea { width: 100%; min-width: 0; padding: var(--hipatec-space-2, 8px); border: 1px solid var(--ion-color-medium); border-radius: var(--hipatec-radius-sm, 8px); background: var(--ion-background-color); color: var(--ion-text-color); }
-input:focus-visible, textarea:focus-visible { outline: 2px solid var(--ion-color-primary); outline-offset: 2px; }
-label { display: block; margin-block: var(--hipatec-space-2, 8px); }
+
+// Avisos compactos e alinhados ao formulário; erro do salvamento e da imagem podem aparecer juntos.
+.aviso {
+  background: var(--hipatec-color-danger-soft);
+  border-radius: var(--hipatec-radius-sm);
+  font-size: 14px;
+  line-height: 1.45;
+  margin: 0 0 var(--hipatec-space-3);
+  padding: var(--hipatec-space-2) var(--hipatec-space-3);
+}
+
+// Capa ocupa a largura do corpo do modal; a foto sobrepõe a borda inferior da capa (padrão de perfil social).
+.perfil-imagens {
+  --foto-tamanho: 96px;
+  margin-bottom: calc(var(--foto-tamanho) / 2 + var(--hipatec-space-3));
+  position: relative;
+}
+
+.trocar-imagem {
+  background: var(--hipatec-color-surface-tint);
+  border: 0;
+  cursor: pointer;
+  display: block;
+  overflow: hidden;
+  padding: 0;
+  position: relative;
+
+  img { display: block; height: 100%; object-fit: cover; width: 100%; }
+
+  // Véu leve para a câmera ficar legível sobre qualquer foto; mais forte no hover/foco.
+  &::after { background: rgba(20, 12, 34, .28); content: ''; inset: 0; position: absolute; transition: background-color 160ms ease-out; }
+  &:hover:not(:disabled)::after,
+  &:focus-visible::after { background: rgba(20, 12, 34, .42); }
+
+  &:focus-visible {
+    box-shadow: 0 0 0 2px var(--hipatec-color-surface), 0 0 0 calc(2px + var(--hipatec-focus-width)) var(--hipatec-focus-ring);
+    outline: none;
+  }
+
+  &:disabled { cursor: not-allowed; opacity: .6; }
+}
+
+.trocar-capa {
+  aspect-ratio: 3 / 1;
+  border-radius: var(--hipatec-radius-md);
+  max-height: 180px;
+  width: 100%;
+}
+
+.trocar-foto {
+  border: 4px solid var(--hipatec-color-surface);
+  border-radius: 50%;
+  bottom: calc(var(--foto-tamanho) / -2);
+  height: var(--foto-tamanho);
+  left: var(--hipatec-space-4);
+  position: absolute;
+  width: var(--foto-tamanho);
+
+  &:focus-visible { box-shadow: 0 0 0 var(--hipatec-focus-width) var(--hipatec-focus-ring); }
+}
+
+.foto-iniciais { --avatar-size: calc(var(--foto-tamanho) - 8px); }
+
+.camera {
+  align-items: center;
+  background: rgba(20, 12, 34, .62);
+  border-radius: 50%;
+  color: #ffffff;
+  display: flex;
+  height: 40px;
+  justify-content: center;
+  left: 50%;
+  position: absolute;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 40px;
+  z-index: 1;
+
+  ion-icon { font-size: 22px; }
+}
+
+.arquivo-oculto { display: none; }
+
+.imagens-escolhidas:not(:empty) { margin-bottom: var(--hipatec-space-4); }
+
+.imagem-escolhida {
+  align-items: center;
+  color: var(--hipatec-color-text-muted);
+  display: flex;
+  flex-wrap: wrap;
+  font-size: 14px;
+  gap: var(--hipatec-space-1) var(--hipatec-space-3);
+  justify-content: space-between;
+  margin: 0;
+}
+
+.desfazer {
+  background: transparent;
+  border: 0;
+  border-radius: var(--hipatec-radius-sm);
+  color: var(--hipatec-color-brand);
+  cursor: pointer;
+  font: inherit;
+  font-weight: 700;
+  min-height: var(--hipatec-target-min);
+  padding: 0 var(--hipatec-space-2);
+  text-decoration: none;
+  text-underline-offset: 3px;
+
+  &:hover:not(:disabled) { background: var(--hipatec-color-surface-soft); }
+  &:disabled { cursor: not-allowed; opacity: .5; }
+}
+
+.input-username-row {
+  align-items: center;
+  display: flex;
+  gap: var(--hipatec-space-2);
+
+  .arroba { color: var(--hipatec-color-text-muted); font-weight: 700; }
+}
+
+@media (max-width: 480px) {
+  .perfil-imagens { --foto-tamanho: 80px; }
+  .trocar-foto { left: var(--hipatec-space-3); }
+}

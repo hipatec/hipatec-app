@@ -1,0 +1,74 @@
+<ion-content [fullscreen]="true" class="workspace-content">
+  <main class="workspace-shell">
+    <a class="back-link" [routerLink]="destinoOrigem">{{ rotuloRetorno }}</a>
+
+    <section class="settings-content" aria-labelledby="form-title">
+      <div class="form-heading">
+        <img class="form-logo" src="assets/logo_roxo.png" alt="Hipatec" width="32" height="32">
+        <h1 id="form-title">{{ config.title }}</h1>
+        <p>{{ config.subtitle }}</p>
+      </div>
+
+      <p *ngIf="loading" role="status">Carregando seus dados…</p>
+      <div *ngIf="!loading && !loaded" role="alert">
+        <p>{{ formError }}</p><button type="button" (click)="carregarConfiguracoes()">Tentar novamente</button>
+      </div>
+      <form class="personal-section" aria-labelledby="personal-title" *ngIf="loaded" (ngSubmit)="save()" #workspaceForm="ngForm">
+        <h2 id="personal-title">Dados pessoais</h2>
+        <div class="fields-grid">
+          <ng-container *ngFor="let field of config.fields">
+            <div class="field">
+            <label [for]="field.key">{{ field.label }}<strong *ngIf="field.required"> *</strong></label>
+            <input [id]="field.key" [disabled]="saving" [type]="field.type || 'text'" [name]="field.key" [attr.name]="field.key" [(ngModel)]="form[field.key]" (ngModelChange)="onFieldChange()" [placeholder]="field.placeholder || ''" [required]="field.required || false" />
+          </div>
+          </ng-container>
+          <div class="field" *ngIf="dataNascimento">
+            <label for="dataNascimento">Data de nascimento</label>
+            <input id="dataNascimento" type="date" [value]="dataNascimento" readonly aria-describedby="nascimento-ajuda" />
+            <p id="nascimento-ajuda">Informada no cadastro. Não pode ser alterada.</p>
+          </div>
+        </div>
+
+        <p class="form-error" *ngIf="formError" role="alert">{{ formError }}</p>
+
+        <section class="conferencia" *ngIf="conflito" aria-label="Conferir versão salva">
+          <button type="button" class="button-secondary" [disabled]="saving" (click)="conferirPerfil()">Conferir dados salvos</button>
+          <div *ngIf="perfilConferido as atual">
+            <p>Dados no servidor: {{ atual.nome }} · {{ atual.usuario }} · {{ atual.email }}</p>
+            <p>Biografia preservada: {{ atual.biografia }}</p>
+            <button type="button" class="button-secondary" (click)="usarVersaoConferida()">Usar esta base e manter meu rascunho</button>
+          </div>
+        </section>
+        <div class="form-actions">
+          <button type="button" class="button-secondary" (click)="cancelar()">Cancelar</button>
+          <button type="submit" class="button-primary" [disabled]="workspaceForm.invalid || saving || loading || conflito || senhaEnviando || senhaIncerta || logoutPendente">{{ saving ? 'Salvando…' : 'Salvar' }}</button>
+        </div>
+
+      </form>
+      <form class="senha-section" *ngIf="loaded" (ngSubmit)="alterarSenha()" #senhaForm="ngForm" aria-labelledby="senha-title">
+        <h2 id="senha-title">Segurança</h2>
+        <div class="fields-grid senha-grid" *ngIf="!logoutPendente && !senhaIncerta">
+          <div class="field" *ngFor="let campo of camposSenha">
+            <label [for]="'senha-' + campo.key">{{ campo.label }}</label>
+            <app-password-field [rotuloSenha]="campo.label.toLowerCase()">
+              <input [id]="'senha-' + campo.key" type="password" [name]="campo.key" [(ngModel)]="senha[campo.key]" [autocomplete]="campo.autocomplete" #controleSenha="ngModel" [attr.aria-describedby]="'senha-' + campo.key + '-ajuda senha-erro'" [attr.aria-invalid]="controleSenha.touched && controleSenha.invalid ? true : null" required [disabled]="senhaEnviando" />
+            </app-password-field>
+            <p class="field-help" [id]="'senha-' + campo.key + '-ajuda'" *ngIf="controleSenha.touched && controleSenha.errors?.['required']">{{ campo.key === 'atual' ? 'Informe a senha atual.' : campo.key === 'nova' ? 'Informe a nova senha.' : 'Confirme a nova senha.' }}</p>
+          </div>
+        </div>
+        <p id="senha-erro" *ngIf="senhaErro" class="form-error" role="alert">{{ senhaErro }}</p>
+        <p *ngIf="senhaIncerta" role="alert">Sem confirmação da alteração. Não reenvie: a senha pode ter mudado. Saia pelo menu do perfil e entre novamente para conferir seu acesso. Isso não confirma que a senha foi alterada.</p>
+        <a *ngIf="senhaIncerta" routerLink="/profile">Voltar ao perfil</a>
+        <p id="senha-sessao">Depois da confirmação, sua sessão será encerrada.</p>
+        <button type="submit" aria-describedby="senha-sessao" class="hipatec-btn-primary" [disabled]="saving || senhaEnviando || senhaIncerta || (!logoutPendente && senhaForm.invalid)">{{ senhaEnviando ? 'Aguardando confirmação…' : logoutPendente ? 'Encerrar sessão novamente' : 'Alterar senha' }}</button>
+      </form>
+        <section class="danger-zone" *ngIf="loaded" aria-labelledby="exclusao-title">
+          <div>
+            <h2 id="exclusao-title">Excluir conta</h2>
+            <p id="exclusao-ajuda">Remova sua conta da Hipatec.</p>
+          </div>
+          <button type="button" class="hipatec-btn-secondary exclusao-button" aria-describedby="exclusao-ajuda" aria-haspopup="dialog" (click)="excluirConta()">Excluir conta</button>
+        </section>
+    </section>
+  </main>
+</ion-content>

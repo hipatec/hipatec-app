@@ -1,34 +1,7 @@
+@use "../../../theme/comment-composer" as composer;
 /* Cabeçalho */
 ion-toolbar {
   --background: #ffffff;
-}
-
-.draft-title {
-  color: #472b7a;
-  font-family: 'Roboto', sans-serif;
-  font-size: 14px;
-  font-weight: bold;
-  text-align: right;
-  padding-right: 16px;
-  cursor: pointer;
-}
-
-.replying-to {
-  font-family: 'Roboto', sans-serif;
-  font-size: 14px;
-  color: #666666;
-  margin-bottom: 15px;
-  margin-left: 52px; /* Alinha com o texto da textarea, pulando o avatar */
-  
-  span {
-    color: #472b7a; /* Seu roxo principal */
-    font-weight: 500;
-    cursor: pointer;
-    
-    &:hover {
-      text-decoration: underline;
-    }
-  }
 }
 
 .post-preview {
@@ -37,8 +10,8 @@ ion-toolbar {
   border: 1px solid #e5dcef;
   border-radius: 12px;
   display: flex;
-  gap: 10px;
-  margin: 16px 0 22px;
+  gap: 12px;
+  margin: 0 0 24px;
   padding: 12px;
 }
 
@@ -48,39 +21,6 @@ ion-toolbar {
 .post-preview-content strong, .comment-copy strong { color: #472b7a; font-size: 13px; }
 .post-preview-content p { color: #4d4258; font-size: 14px; line-height: 1.45; margin: 4px 0 0; overflow-wrap: anywhere; white-space: pre-wrap; }
 
-.comments-list {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  margin: 18px 0 24px 52px;
-}
-
-.comment-item {
-  display: flex;
-  gap: 10px;
-  align-items: flex-start;
-  color: #3f3b46;
-
-  strong {
-    color: #472b7a;
-    font-size: 13px;
-  }
-
-  p {
-    margin: 3px 0 0;
-    font-size: 14px;
-    line-height: 1.4;
-    overflow-wrap: anywhere;
-    white-space: pre-wrap;
-  }
-}
-
-.comments-state {
-  margin: 24px 0 18px 52px;
-  color: #777080;
-  font-size: 14px;
-}
-
 /* Área de Texto */
 ion-content {
   --background: #ffffff;
@@ -89,39 +29,31 @@ ion-content {
 .post-input-area {
   display: flex;
   gap: 12px;
-  margin-top: 10px;
+  margin-top: 12px;
 
   .post-avatar { --avatar-size: 40px; }
   .composer-copy { flex: 1; min-width: 0; }
   .composer-copy strong { color: #472b7a; display: block; font-size: 13px; margin-bottom: 2px; }
 
-  textarea {
-    width: 100%;
-    border: none;
-    border-radius: var(--hipatec-radius-sm);
-    resize: none;
-    font-family: 'Roboto', sans-serif;
-    font-size: 18px;
-    color: #000000;
-    background: transparent;
-    padding-top: 8px;
+  textarea { @include composer.campo; }
 
-    &::placeholder {
-      color: #483a61;
-    }
-
-    &:focus-visible { outline-offset: 4px; }
-  }
 }
 
 /* Rodapé de Ações */
 .post-actions-footer {
   display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  max-height: 45vh;
+  overflow-y: auto;
   justify-content: space-between;
   align-items: center;
   padding: 8px 16px;
   background: #ffffff;
   border-top: 1px solid #ebeef0;
+
+  app-comment-image-picker { flex: 1 1 100%; min-width: 0; }
+  .btn-submit-post { margin-left: auto; }
 
   .icon-btn {
     --color: #472b7a;
@@ -133,3 +65,10 @@ ion-content {
     box-shadow: 0 4px 12px rgba(71, 43, 122, 0.2);
   }
 }
+.character-count { text-align: right; font-size: 12px; margin: 4px 0; color: var(--hipatec-color-text-muted); }
+
+.composer-title { margin: 0; padding-inline: var(--hipatec-space-4); font-size: 18px; color: var(--hipatec-color-brand); }
+
+.post-actions-footer button { min-height: 44px; }
+
+.repost-input { margin-bottom: 24px; }

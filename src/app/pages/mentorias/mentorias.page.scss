@@ -1,3 +1,4 @@
+@use '../../../theme/decision-actions' as decisions;
 ion-content{
     --background: linear-gradient(135deg, #fff8df 0%, #ffffff 58%, #e4d8f4 100%);
 }
@@ -26,14 +27,14 @@ ion-content{
   font-size: 34px;
 }
 
-.summary-grid, .management-summary {
+.summary-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 14px;
   margin: 20px 0 34px;
 }
 
-.summary-card, .management-stat {
+.summary-card {
   padding: 18px 20px;
   border: 1px solid rgba(71, 43, 122, .14);
   border-radius: 12px;
@@ -66,20 +67,6 @@ ion-content{
   margin: 0 0 18px;
 }
 
-ion-grid {
-  width: 100%;
-  margin: 0;
-}
-
-.learning-card {
-  height: calc(100% - 20px);
-}
-
-.learning-card .card-image-wireframe {
-  height: 110px;
-  margin-bottom: 16px;
-}
-
 .calendar-section {
   margin: 26px 0 32px;
   padding: 20px 22px;
@@ -91,27 +78,55 @@ ion-grid {
   .section-heading > ion-icon { color: #7b59b8; font-size: 28px; }
 }
 
-.agenda-layout { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--hipatec-space-4); align-items: start; }
+.agenda-layout { --agenda-height: 520px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--hipatec-space-4); }
 .calendar-column { min-width: 0; }
-.agenda-details { min-width: 0; padding: 18px; border: 1px solid #e0d7ec; border-radius: 10px; background: #fff; }
+.calendar-widget, .agenda-details { box-sizing: border-box; height: var(--agenda-height); min-width: 0; padding: 16px; border: 1px solid #e0d7ec; border-radius: 10px; background: #fff; }
+.agenda-details { display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; }
 .agenda-details h3 { margin: 0 0 5px; color: #472b7a; font-size: 18px; }
-.details-subtitle { margin: 0 0 16px; color: #827990; font-size: 12px; line-height: 1.45; }
-.agenda-list { display: grid; gap: 12px; }
-.agenda-item { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 8px; background: #f7f3fc; }
-.agenda-item time { color: #472b7a; font-size: 12px; font-weight: 700; white-space: nowrap; }
-.agenda-item div { display: grid; min-width: 0; gap: 3px; overflow-wrap: anywhere; }
-.agenda-item strong { color: #3c3150; font-size: 13px; }
-.agenda-item span { color: #827990; font-size: 11px; }
-
-.calendar-widget { margin-top: 0; padding: var(--hipatec-space-4); border: 1px solid #e0d7ec; border-radius: 10px; background: #fff; }
-.calendar-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; color: #472b7a; }
+.details-subtitle { margin: 0 0 12px; color: #827990; font-size: 12px; line-height: 1.45; }
+.agenda-list { display: flex; flex-direction: column; gap: 8px; min-height: 0; }
+.agenda-item { display: flex; align-items: center; gap: 4px; min-height: 0; height: 112px; flex-shrink: 0; border-radius: 8px; background: #f7f3fc; }
+.agenda-item-detalhes { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; height: 100%; padding: 8px; border: 0; background: transparent; text-align: left; cursor: pointer; }
+.agenda-item time { display:flex; flex-direction:column; align-items:center; justify-content:center; flex:0 0 48px; width:48px; height:48px; box-sizing:border-box; border:1px solid #ded6eb; border-radius:8px; color:#472b7a; background:#fff; white-space:nowrap; }
+.agenda-item time b { font-size:20px; line-height:1.1; }
+.agenda-item time span { font-size:10px; line-height:1.4; font-weight:700; }
+.agenda-item-detalhes > span { min-width: 0; }
+.agenda-item strong, .suggestion-copy h3 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+.agenda-item strong { color: #3c3150; font-size: 13px; line-height: 1.4; }
+.agenda-acao { display: block; text-decoration: none; }
+.agenda-item small { display: block; white-space: normal; overflow-wrap: anywhere; color: #6d637c; font-size: 11px; }
+.agenda-editar { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 44px; height: 44px; border: 0; background: transparent; color: #472b7a; cursor: pointer; }
+.agenda-editar ion-icon { font-size: 20px; }
+.calendar-widget { display: grid; grid-template-rows: 44px 24px minmax(0, 1fr); gap: 8px; }
+.calendar-header { display: flex; align-items: center; justify-content: space-between; color: #472b7a; gap: 4px; text-align: center; }
 .calendar-header button { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; flex-shrink: 0; padding: 0; border: 1px solid #d8cde8; border-radius: 50%; background: #fff; color: #472b7a; cursor: pointer; }
 .calendar-header button ion-icon { font-size: 18px; }
-.calendar-weekdays, .calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; text-align: center; }
-.calendar-weekdays { margin-bottom: 6px; color: #827990; font-size: 11px; font-weight: 700; }
-.calendar-day { position: relative; display: grid; min-height: 44px; place-items: center; border-radius: 6px; color: #5d536d; font-size: 14px; }
+.calendar-weekdays, .calendar-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; text-align: center; }
+.calendar-weekdays { align-items: center; color: #827990; font-size: 11px; font-weight: 700; }
+.calendar-grid { grid-template-rows: repeat(6, minmax(0, 1fr)); }
+.calendar-day { position: relative; display: grid; place-items: center; border-radius: 6px; color: #5d536d; font-size: 14px; }
 .calendar-day.has-event { background: #eee8f7; color: #472b7a; font-weight: 700; }
 .calendar-day i { position: absolute; bottom: 4px; width: 4px; height: 4px; border-radius: 50%; background: #c34a75; }
+.agenda-paginacao { display: flex; align-items: center; justify-content: space-between; gap: 4px; margin-top: 12px; color: var(--hipatec-color-brand); }
+.agenda-paginacao button { min-height: 44px; padding: 6px 8px; border: 1px solid var(--hipatec-color-border); border-radius: var(--hipatec-radius-pill); background: #fff; color: inherit; cursor: pointer; }
+.agenda-paginacao button:disabled { opacity: .5; cursor: default; }
+.agenda-paginacao span { font-size: 12px; text-align: center; }
+.agenda-feedback { overflow-wrap: anywhere; }
+.suggestions-section { margin-block: 32px; min-width: 0; }
+.suggestions-heading { display: flex; align-items: end; justify-content: space-between; gap: 18px; margin-bottom: 18px; }
+.suggestions-heading h2 { margin: 0 0 6px; color: var(--hipatec-color-brand); font-size: 26px; }
+.suggestions-heading p { margin: 0; color: var(--hipatec-color-text-muted); font-size: 13px; }
+.suggestions-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+.suggestion-card { display: grid; grid-template-rows: 1fr auto; min-width: 0; border: 1px solid rgba(71,43,122,.16); border-radius: 8px; background: var(--hipatec-color-surface); box-shadow: var(--hipatec-shadow-card); }
+.suggestion-copy { padding: 18px 16px 8px; overflow-wrap: anywhere; }
+.suggestion-copy > span { color: var(--hipatec-color-brand-soft); font-size: 11px; font-weight: 700; text-transform: uppercase; }
+.suggestion-copy h3 { margin: 7px 0; color: var(--hipatec-color-text); font-size: 17px; line-height: 1.4; }
+.suggestion-copy p { margin: 0 0 9px; color: var(--hipatec-color-text-muted); font-size: 13px; line-height: 1.4; }
+.suggestion-copy small { color: var(--hipatec-color-text-muted); font-size: 12px; }
+.suggestion-card ion-button { margin: 10px 16px 16px; --color: var(--hipatec-color-brand); --border-color: var(--hipatec-color-brand); text-transform: none; }
+.sem-data { margin-top: 24px; }
+.agenda-modal { --width: min(640px, calc(100% - 24px)); }
+@media (max-width: 720px) { .suggestions-grid { grid-template-columns: minmax(0, 1fr); } .suggestions-heading { align-items: flex-start; flex-direction: column; } }
 
 .panel-links {
   display: flex;
@@ -129,204 +144,49 @@ ion-grid {
   ion-button { --background: #472b7a; --color: white; text-transform: none; white-space: nowrap; }
 }
 
-.management-section {
-  margin-top: 44px;
-  padding-top: 26px;
-  border-top: 1px solid rgba(71, 43, 122, .16);
-}
-
-.management-summary { margin: 18px 0 4px; }
-.management-stat { display: grid; gap: 3px; }
-.management-stat strong { color: #472b7a; font-size: 24px; }
-.management-stat span { color: #6d637c; font-size: 13px; }
-.management-action { --color: #472b7a; --border-color: #472b7a; text-transform: none; }
-.management-card { height: calc(100% - 20px); }
-.management-card ion-card-header { padding-bottom: 4px; }
-.management-card ion-card-subtitle { margin-top: 7px; color: #827990; }
-.btn-config { margin: 0 16px 16px; --color: #472b7a; --border-color: #472b7a; text-transform: none; }
-
 @media (max-width: 700px) {
-  .summary-grid, .management-summary { grid-template-columns: 1fr; }
+  .summary-grid { grid-template-columns: 1fr; }
   .agenda-layout { grid-template-columns: 1fr; }
-  .agenda-details { order: -1; }
-  .panel-links { align-items: flex-start; flex-direction: column; }
-  .section-heading { align-items: flex-start; flex-direction: column; }
-  .management-action { margin-top: -8px; }
+  .panel-links, .section-heading { align-items: flex-start; flex-direction: column; }
 }
-  
-.section-title {
-  font-family: 'Roboto', sans-serif;
-  font-weight: 700;
-  color: #472b7a;
-  margin: 30px 0 5px;
-  font-size: 28px;
-}
+.section-title { font-family: 'Roboto', sans-serif; font-weight: 700; color: #472b7a; }
+.section-subtitle { font-family: 'Roboto', sans-serif; color: #7b59b8; font-size: 14px; }
 
-.section-subtitle {
-  font-family: 'Roboto', sans-serif;
-  color: #7b59b8;
-  margin: 0 0 18px;
-  font-size: 14px;
-}
+.participacao-item { padding: 16px 0; border-bottom: 1px solid var(--hipatec-color-border); }
+.participacao-item h4 { margin: 0 0 6px; color: var(--hipatec-color-text); font-size: 18px; line-height: 1.4; }
+.participacao-item p { margin: 4px 0 8px; color: var(--hipatec-color-text-muted); line-height: 1.5; }
+.participacao-item time { color: var(--hipatec-color-text); font-weight: 600; }
+.participacao-acoes { display:flex; flex-wrap:wrap; align-items:center; gap: 8px 12px; margin-top:12px; }
+.participacao-item a { display: inline-flex; align-items:center; min-height:44px; padding:8px 12px; }
+.participacao-item .acesso-encontro { border-radius:var(--hipatec-radius-pill); background:var(--hipatec-color-brand); color:var(--ion-color-primary-contrast); font-weight:700; text-decoration:none; }
+.participacao-item button { min-height:44px; white-space:normal; }
+@media(max-width:540px) { .participacao-acoes { align-items:stretch; flex-direction:column; } .participacao-acoes > * { justify-content:center; text-align:center; } }
 
-
-.mentoria-card {
-  --background: #ffffff;
-  border: 1px solid rgba(71, 43, 122, 0.15);
-  border-radius: 12px;
-  box-shadow: 0 4px 10px rgba(71, 43, 122, 0.06);
-  margin: 10px;
-  cursor: pointer;
-  transition: transform 0.2s, box-shadow 0.2s;
-
-  &:hover {
-    transform: translateY(-4px);
-    box-shadow: 0 8px 16px rgba(71, 43, 122, 0.12);
-    border-color: rgba(71, 43, 122, 0.3);
-  }
-
-  ion-card-content {
-    padding: 16px;
-  }
+.agenda-modal.mentoria-modal {
+  .participacao-item { padding:0; border:0; overflow-wrap:anywhere; }
+  .mentoria-metadados { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin:0 0 20px; }
+  .mentoria-metadados div { min-width:0; }
+  dt { display:flex; align-items:center; gap:8px; color:var(--hipatec-color-text-muted); font-size:13px; }
+  dt ion-icon { font-size:18px; flex-shrink:0; }
+  dd { margin:6px 0 0; color:var(--hipatec-color-text); line-height:1.5; }
+  dd small { display:block; color:var(--hipatec-color-text-muted); }
+  time { font-weight:400; }
+  .mentoria-descricao { white-space:pre-line; color:var(--hipatec-color-text); }
+  @media(max-width:480px) { .mentoria-metadados { grid-template-columns:1fr; } }
 }
 
-.card-status-text {
-  font-family: 'Roboto', sans-serif;
-  color: #7b59b8 !important;
-  font-size: 12px;
-  font-weight: 500;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-  margin-bottom: 4px;
-}
+/* Estado e ação dos eventos legíveis sem alterar o calendário ou a paginação. */
+.agenda-list { overflow-y: auto; }
+.agenda-item-evento { height: auto; min-height: 112px; }
+.agenda-item-evento .agenda-item-detalhes { height: auto; padding-block: 12px; }
+.agenda-item-evento small { font-size: 12px; line-height: 1.4; }
+.agenda-item-evento .agenda-situacao { margin-top: 4px; color: #3c3150; font-weight: 600; }
+.agenda-item-evento .agenda-acao { margin-top: 4px; color: #472b7a; font-weight: 600; }
 
-.card-main-title {
-  font-family: 'Roboto', sans-serif;
-  color: #472b7a !important;
-  font-size: 18px;
-  font-weight: 700;
-  margin-bottom: 4px;
-}
+.participacao-acoes { @include decisions.group; }
 
-.card-desc-text {
-  font-family: 'Roboto', sans-serif;
-  color: #472b7a !important;
-  font-size: 13px;
-  margin: 0 0 10px 0;
-  opacity: 0.8;
-}
-
-.progress-container {
-  margin-top: 12px;
-
-  .progress-text {
-    font-family: 'Roboto', sans-serif;
-    font-size: 15px;
-    color: #472b7a;
-    font-weight: 500;
-    display: block;
-    margin-bottom: 6px;
-  }
-
-  ion-progress-bar {
-    height: 10px;
-    border-radius: 3px;
-    --background: #f0ecf7;
-    --progress-background: #472b7a;
-  }
-}
-
-
-.card-image-wireframe { //PLACEHOLDER PARA IMAGEM, SÓ PARA DEIXAR CLARO QUE AQUI VAI TER UMA FOTO DEPOIS
-  width: 100%;
-  height: 160px;
-  border: 1px dashed rgba(71, 43, 122, 0.4);
-  border-radius: 8px;
-  position: relative;
-  background-color: #faf9fc;
-  overflow: hidden;
-
-  .cross-line-1, .cross-line-2 {
-    position: absolute;
-    width: 140%;
-    height: 1px;
-    background-color: rgba(71, 43, 122, 0.15);
-    top: 50%;
-    left: -20%;
-  }
-  .cross-line-1 { transform: rotate(30deg); }
-  .cross-line-2 { transform: rotate(-30deg); }
-}
-
-.btn-card-action {
-  font-family: 'Roboto', sans-serif;
-  font-weight: 500;
-  margin: 8px 0 0 0;
-  
-  --color: #ffffff !important;
-  --background: #472b7a !important;
-  --border-radius: 8px;
-  --ripple-color: #7b59b8 !important;
-  box-shadow: 0 4px 6px rgba(71, 43, 122, 0.15);
-  text-transform: none;
-
-  &:hover {
-    --background: #5d389b !important;
-  }
-}
-
-.btn-card-outline {
-  font-family: 'Roboto', sans-serif;
-  font-weight: 500;
-  margin: 8px 0 0 0;
-  --color: #472b7a !important;
-  --border-color: #472b7a !important;
-  --border-radius: 8px;
-  text-transform: none;
-}
-
-
-.add-card {
-  height: calc(100% - 20px);
-  min-height: 140px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border: 2px dashed #7b59b8;
-  border-radius: 12px;
-  background: #faf9fc;
-  box-shadow: none;
-  margin: 10px;
-  cursor: pointer;
-  transition: background-color 0.2s;
-
-  &:hover {
-    background: #f1edf7;
-  }
-
-  ion-icon {
-    font-size: 40px;
-    color: #472b7a;
-  }
-}
-
-.pagination-dots {
-  display: flex;
-  justify-content: center;
-  margin: 25px 0;
-  gap: 10px;
-  
-  .dot {
-    width: 10px;
-    height: 10px;
-    border-radius: 50%;
-    border: 1px solid #7b59b8;
-    background: transparent;
-    transition: background-color 0.2s;
-    
-    &.active {
-      background: #472b7a;
-      border-color: #472b7a;
-    }
-  }
-}
+/* Refresh da seção inteira; nenhuma recarga por card. */
+.calendar-section > .section-heading { position: relative; padding-right: 56px; }
+.agenda-refresh { position: absolute; top: 0; right: 0; width: 44px; min-height: 44px; padding: 0; border-color: var(--hipatec-color-brand); border-radius: var(--hipatec-radius-sm); }
+.agenda-refresh ion-icon { font-size: 20px; }
+.agenda-refresh:disabled { opacity: .6; cursor: progress; }

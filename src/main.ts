@@ -1,5 +1,6 @@
+import { TituloPaginaService } from './app/services/titulo-pagina.service';
 import { bootstrapApplication } from '@angular/platform-browser';
-import { RouteReuseStrategy, provideRouter, withPreloading, PreloadAllModules } from '@angular/router';
+import { TitleStrategy, RouteReuseStrategy, provideRouter, withPreloading, withRouterConfig, PreloadAllModules } from '@angular/router';
 import { IonicRouteStrategy, provideIonicAngular } from '@ionic/angular/standalone';
 import { provideHttpClient, withInterceptors } from '@angular/common/http'; // ------------ isso aqui
 
@@ -9,9 +10,11 @@ import { AppComponent } from './app/app.component';
 
 bootstrapApplication(AppComponent, {
   providers: [
+    { provide: TitleStrategy, useExisting: TituloPaginaService },
     { provide: RouteReuseStrategy, useClass: IonicRouteStrategy },
     provideIonicAngular(),
-    provideRouter(routes, withPreloading(PreloadAllModules)),
+    // Cancelar Voltar deve restaurar a posição no histórico, sem substituir a página anterior.
+    provideRouter(routes, withPreloading(PreloadAllModules), withRouterConfig({ canceledNavigationResolution: 'computed' })),
     provideHttpClient(withInterceptors([sessionInterceptor])), // --------- e isso aqui
   ],
 });

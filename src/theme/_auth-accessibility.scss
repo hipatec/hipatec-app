@@ -1,0 +1,16 @@
+// Scoped to auth pages; no router, global theme or authentication behavior.
+@mixin scroll-page {
+  :host { overflow-y: auto; }
+}
+@mixin form-feedback {
+  .input-group .hipatec-state-error { font-size: 14px; line-height: 1.5; margin: 4px 4px 0; }
+  ion-segment-button {
+    text-transform: none;
+    letter-spacing: normal;
+    &::part(native):focus-visible {
+      outline: var(--hipatec-focus-width) solid var(--hipatec-focus-ring);
+      outline-offset: -3px;
+    }
+  }
+  .btn-login, .btn-register { min-height: 44px; flex-shrink: 0; }
+}

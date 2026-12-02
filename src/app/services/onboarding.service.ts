@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, timeout } from 'rxjs';
 import { environment } from '../../environments/environment';
 
 
@@ -30,13 +30,13 @@ export class OnboardingService {
     return this.http.post<void>(
       `${this.apiUrl}/respostas`,
       respostas
-    );
+    ).pipe(timeout(15000));
   }
 
   verificarStatus(): Observable<OnboardingStatus> {
     return this.http.get<OnboardingStatus>(
       `${this.apiUrl}/status`,
       {}
-    );
+    ).pipe(timeout(15000));
   }
 }

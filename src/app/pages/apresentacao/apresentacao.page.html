@@ -79,7 +79,7 @@
           <span class="eyebrow">Comunidade</span>
           <h2>Um feed para dúvidas, conquistas e pedidos de apoio.</h2>
           <p>Conheça as conversas da comunidade e encontre colegas para compartilhar o caminho.</p>
-          <a class="btn" routerLink="/home">Conhecer o feed</a>
+          <a class="btn" routerLink="/login" [queryParams]="{ retorno: '/home' }">Conhecer o feed</a>
         </div>
         <article class="social-mock">
           <span class="tag">Comunidade Hipatec</span>

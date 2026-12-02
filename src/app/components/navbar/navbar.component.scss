@@ -50,29 +50,6 @@ ion-toolbar {
   }
 }
 
-.search-box {
-  align-items: center;
-  border: 1px solid #472b7a;
-  border-radius: 10px;
-  display: flex;
-  margin: 0 auto;
-  max-width: 400px;
-  min-width: 220px;
-  padding: 0 10px;
-  width: min(400px, 32vw);
-
-  .custom-search {
-    --background: transparent;
-    --box-shadow: none;
-    color: #472b7a;
-    padding: 0;
-  }
-
-  .star-icon {
-    color: #472b7a;
-  }
-}
-
 .nav-actions {
   align-items: center;
   flex-wrap: nowrap;
@@ -224,10 +201,6 @@ ion-popover {
 }
 
 @media (max-width: 980px) {
-  .search-box {
-    width: min(280px, 25vw);
-  }
-
   ion-button {
     font-size: 14px;
   }
@@ -284,3 +257,7 @@ ion-popover {
     width: 100px;
   }
 }
+/* Alvo transparente preserva o avatar de 36/34px e a altura da barra. */
+.profile-menu-trigger { display: grid; place-items: center; flex: 0 0 44px; width: 44px; height: 44px; margin-left: 4px; padding: 0; border: 0; background: transparent; border-radius: 50%; cursor: pointer; }
+.profile-menu-trigger .user-avatar { margin-left: 0; }
+.notification-button { min-width: 44px; min-height: 44px; }

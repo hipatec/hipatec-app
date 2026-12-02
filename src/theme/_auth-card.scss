@@ -1,0 +1,177 @@
+// Incumbent login/recovery card. Keep page-specific states in their pages.
+.gradient-bg {
+  flex: none;
+  width: 100%;
+  min-height: 100dvh;
+  height: auto;
+  background: linear-gradient(135deg, #fff3cd 0%, #ffffff 50%, #9b82c9 100%);
+  display: flex;
+  align-items: center;
+  align-items: safe center;
+  justify-content: center;
+  justify-content: safe center;
+  box-sizing: border-box;
+  padding: 5dvh clamp(12px, 6vw, 80px);
+}
+
+.container {
+  flex: none;
+  background: #ffffff;
+  border-radius: 28px;
+  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.04);
+  width: 100%;
+  max-width: 1400px;
+  min-height: min(800px, 80dvh);
+  height: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  align-items: safe center;
+  justify-content: center;
+  justify-content: safe center;
+  padding: 40px;
+  box-sizing: border-box;
+  margin: 0;
+}
+
+
+main {
+  background: #ffffff;
+  border-radius: 24px;
+  box-shadow: 0 15px 40px rgba(71, 43, 122, 0.15);
+  border: 1px solid rgba(155, 130, 201, 0.15);
+  width: 100%;
+  max-width: 400px;
+  flex-shrink: 0;
+  padding: 35px 35px;
+  box-sizing: border-box;
+  text-align: center;
+}
+
+
+.logo-link { display: inline-block; color: inherit; text-decoration: none; }
+
+.logo-box {
+  margin-bottom: 50px;
+  flex-shrink: 0;
+  .logo-img {
+    max-width: 100%;
+    height: 110px;
+    width: auto;
+    object-fit: contain;
+  }
+}
+
+.login-title {
+  scroll-margin-top: 4px;
+  font-family: 'Roboto', sans-serif;
+  color: #472b7a;
+  font-weight: 700;
+  font-size: 26px;
+  margin: 0 0 25px 0;
+}
+
+.input-group {
+  text-align: left;
+  margin-bottom: 20px;
+
+  label {
+    font-family: 'Roboto', sans-serif;
+    color: #472b7a;
+    font-size: 14px;
+    font-weight: 500;
+    display: block;
+    margin-bottom: 6px;
+    margin-left: 4px;
+  }
+
+  .field-hint {
+    color: #7b59b8;
+    display: block;
+    font-size: 12px;
+    margin: 6px 4px 0;
+  }
+
+  input {
+    width: 100%;
+    height: 46px;
+    border: 1px solid #7b59b8;
+    border-radius: 12px;
+    padding: 0 14px;
+    font-family: 'Roboto', sans-serif;
+    font-size: 14px;
+    color: #472b7a;
+    background: #ffffff;
+    box-sizing: border-box;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+
+    &::placeholder {
+      color: #7b59b8;
+    }
+
+    &:focus {
+      border-color: #472b7a;
+      box-shadow: 0 0 0 1px #472b7a;
+    }
+  }
+}
+
+
+.btn-login {
+  width: 100%;
+  height: 48px;
+  background: #472b7a;
+  color: #ffffff;
+  border: none;
+  border-radius: 12px;
+  font-family: 'Roboto', sans-serif;
+  font-size: 16px;
+  font-weight: 700;
+  text-transform: none;
+  cursor: pointer;
+  margin-top: 10px;
+  box-shadow: 0 4px 12px rgba(71, 43, 122, 0.2);
+  transition: background-color 0.2s, transform 0.1s;
+
+  &:hover {
+    background: #392263;
+  }
+
+  &:active {
+    transform: scale(0.98);
+  }
+}
+
+
+.login-footer-links {
+  margin-top: 25px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: flex-start;
+  padding-left: 4px;
+
+  .footer-link {
+    display: inline-flex; align-items: safe center; min-height: max(44px, var(--hipatec-target-min));
+    font-family: 'Roboto', sans-serif;
+    color: #472b7a;
+    font-size: 12px;
+    text-decoration: none;
+    cursor: pointer;
+
+    &:hover {
+      color: #472b7a;
+      text-decoration: none;
+    }
+  }
+}
+
+@media (max-width: 520px) {
+  .gradient-bg { padding: 20px 12px; }
+  .container { min-height: calc(100dvh - 40px); height: auto; margin: 0; padding: 24px 0; border-radius: 0; }
+  .logo-box { margin-bottom: 28px; }
+  .logo-box .logo-img { height: 78px; }
+  main { max-width: 400px; padding: 28px 20px; }
+
+}

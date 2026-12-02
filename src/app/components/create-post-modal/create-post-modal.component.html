@@ -1,17 +1,33 @@
-<app-modal-shell [titulo]="post ? 'Editar publicação' : 'Criar publicação'" (fechar)="fechar()">
+<app-modal-shell appContentModalFocus [titulo]="post ? 'Editar publicação' : 'Criar publicação'" (fechar)="fechar()">
+
+  <div *ngIf="identidade.erro" class="hipatec-state hipatec-state-error" role="alert">
+    {{ identidade.erro }}
+    <button type="button" data-identity-retry [disabled]="identidade.carregando" (click)="identidade.carregar()">Verificar identidade</button>
+  </div>
   <div class="post-input-area">
     <app-avatar class="post-avatar" [src]="pfp" [nome]="nome" />
-    <textarea id="publicacao-conteudo" maxlength="5000" name="conteudo" [disabled]="isSubmitting" [(ngModel)]="conteudo" (ngModelChange)="atualizarAlterado()" [attr.aria-invalid]="erroConteudo ? true : null" aria-describedby="publicacao-conteudo-erro" aria-label="Conteúdo da publicação" placeholder="Digite aqui…" rows="6"></textarea>
+    <textarea appComposerFocus id="publicacao-conteudo" [attr.maxlength]="limiteTexto" name="conteudo" [disabled]="isSubmitting" [(ngModel)]="conteudo" (ngModelChange)="atualizarAlterado()" [attr.aria-invalid]="erroConteudo && (!conteudo.trim() || conteudo.length > limiteTexto) ? true : null" aria-describedby="publicacao-conteudo-erro" aria-label="Conteúdo da publicação" placeholder="Digite aqui…" rows="6"></textarea>
   </div>
 
-  <p class="hipatec-state-error" id="publicacao-conteudo-erro" role="alert" *ngIf="erroConteudo">{{ erroConteudo }}</p>
+  <p class="hipatec-state-error" id="publicacao-conteudo-erro" role="alert" *ngIf="erroConteudo && (!conteudo.trim() || conteudo.length > limiteTexto)">{{ erroConteudo }}</p>
   <p class="hipatec-state hipatec-state-error" role="alert" *ngIf="erro">{{ erro }}</p>
+  <p id="publicacao-imagem-erro" class="hipatec-state-error" role="alert" *ngIf="erroImagem">{{ erroImagem }}</p>
+  <div class="image-preview" *ngIf="imagem">
+    <img data-image-preview [src]="previewImagem" alt="Prévia da imagem selecionada" (error)="erroImagem = 'Não foi possível mostrar a prévia. Remova ou escolha outra imagem PNG ou JPEG.'" />
+    <span>{{ imagem.name }}</span>
+    <button type="button" aria-label="Remover imagem" [disabled]="isSubmitting" (click)="removerImagem()">Remover</button>
+  </div>
   <div modalFooter class="post-actions-footer">
-    <label *ngIf="!post" class="image-picker">Imagem (PNG ou JPEG, até 5 MB)
-      <input type="file" accept="image/png,image/jpeg" [disabled]="isSubmitting" (change)="selecionarImagem($event)" />
-    </label>
+    <ng-container *ngIf="!post">
+      <input #arquivoImagem type="file" hidden accept="image/png,image/jpeg" [disabled]="isSubmitting" (change)="selecionarImagem($event)" />
+      <button id="publicacao-anexar" class="image-picker" type="button" aria-label="Anexar imagem" aria-describedby="publicacao-imagem-ajuda publicacao-imagem-erro" [disabled]="isSubmitting" (click)="arquivoImagem.click()">
+        <ion-icon [icon]="iconeImagem" aria-hidden="true"></ion-icon>
+      </button>
+      <span id="publicacao-imagem-ajuda" class="image-help">PNG ou JPEG · até 5 MiB</span>
+    </ng-container>
+    <button *ngIf="intencao.podeRepetir" type="button" [disabled]="isSubmitting" (click)="postar(true)">Repetir envio original</button>
     <button type="button" class="btn-submit-post hipatec-btn-primary" (click)="postar()" [disabled]="isSubmitting">
-      {{ isSubmitting ? 'Postando…' : 'Postar' }}
+      {{ isSubmitting ? (post ? 'Salvando…' : 'Postando…') : (intencao.pendente ? 'Verificar envio anterior' : (post ? 'Salvar' : 'Postar')) }}
     </button>
   </div>
 </app-modal-shell>

@@ -1,6 +1,10 @@
-import { ModalController } from '@ionic/angular';
+import { Subject, of } from 'rxjs';
+import { PostsService } from '../../services/posts.service';
+import { PerfilService } from '../../services/perfil.service';
+import { AuthService } from '../../services/auth.service';
+import { ModalController, provideIonicAngular } from '@ionic/angular/standalone';
 import { ReportModalComponent } from '../../components/content-form-modal/report-modal.component';
-import { TestBed } from '@angular/core/testing';
+import { TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting, HttpTestingController } from '@angular/common/http/testing';
 import { provideRouter, Router } from '@angular/router';
@@ -14,9 +18,22 @@ describe('HomePage', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [HomePage, IonicModule.forRoot()],
-      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])]
+      providers: [provideIonicAngular({ animated: false }), provideHttpClient(), provideHttpClientTesting(), provideRouter([])]
     }).compileComponents();
     localStorage.clear();
+  });
+
+  for (const status of [0, 503, 401]) it('B06 sessão falha com ' + status + ' sem assumir visitante', () => {
+    const p = TestBed.createComponent(HomePage).componentInstance;
+    const http = TestBed.inject(HttpTestingController);
+    const log = spyOn(console, 'error').and.callThrough();
+    (p as any).sessao = {id:1,role:'mentoras'}; p.userRole = 'mentoras'; p.userId = 1;
+    p.buscarPosts(); const reqs = http.match(() => true);
+    reqs.find(r => r.request.url.endsWith('/auth/session'))!.flush(null, {status,statusText:'Failure'});
+    reqs.filter(r => !r.cancelled && !r.request.url.endsWith('/auth/session')).forEach(r => r.flush([]));
+    expect(log).toHaveBeenCalledOnceWith('Erro ao buscar posts:', jasmine.objectContaining({status}));
+    expect(p.sessaoAutenticada).toBe(status !== 401); expect(p.posts.length).toBe(0);
+    expect(p.erroFeed).toBeTruthy(); expect(p.carregando).toBeFalse(); http.verify();
   });
 
   it('renderiza com os provedores da aplicação', () => {
@@ -24,7 +41,7 @@ describe('HomePage', () => {
     fixture.detectChanges();
     const http = TestBed.inject(HttpTestingController);
     for (const request of http.match(() => true)) {
-      if (request.request.url.endsWith('/auth/session')) request.flush(null, { status: 401, statusText: 'Unauthorized' });
+      if (request.request.url.endsWith('/auth/session')) request.flush({id:1,role:'estudantes'});
       else request.flush([]);
     }
     fixture.detectChanges();
@@ -37,7 +54,7 @@ describe('HomePage', () => {
     fixture.detectChanges();
     const http = TestBed.inject(HttpTestingController);
     for (const request of http.match(() => true)) {
-      if (request.request.url.endsWith('/auth/session')) request.flush(null, { status: 401, statusText: 'Unauthorized' });
+      if (request.request.url.endsWith('/auth/session')) request.flush({id:1,role:'estudantes'});
       else request.flush([]);
     }
     fixture.detectChanges();
@@ -52,6 +69,7 @@ describe('HomePage', () => {
     const fixture = TestBed.createComponent(HomePage);
     const page = fixture.componentInstance;
     spyOn(page, 'buscarPosts');
+    (page as any).sessao = { id: 1, role: 'estudantes' };
     fixture.detectChanges();
     page.posts = [{
       autor: 'Estudante de teste',
@@ -82,6 +100,7 @@ describe('HomePage', () => {
     const create = spyOn(fixture.debugElement.injector.get(ModalController), 'create').and.resolveTo({ present: async () => {}, onDidDismiss: async () => ({ role: 'cancel' }) } as any);
     const page = fixture.componentInstance;
     spyOn(page, 'buscarPosts');
+    (page as any).sessao = { id: 1, role: 'estudantes' };
     fixture.detectChanges();
     page.posts = [{
       id: 'post-1',
@@ -117,14 +136,16 @@ describe('HomePage', () => {
   });
 
   it('informa quando não consegue carregar o feed', () => {
+    const log = spyOn(console, 'error').and.callThrough();
     const fixture = TestBed.createComponent(HomePage);
     fixture.detectChanges();
     const http = TestBed.inject(HttpTestingController);
     const sessions = http.match('http://localhost:8080/auth/session');
-    sessions.forEach(session => session.flush(null, { status: 401, statusText: 'Unauthorized' }));
+    sessions.forEach(session => session.flush({id:1,role:'estudantes'}));
     const posts = http.expectOne('http://localhost:8080/posts');
     const perfis = http.expectOne('http://localhost:8080/perfil');
     perfis.flush([]);
+    http.expectOne('http://localhost:8080/perfil/sugestoes').flush([]);
     posts.flush('falha', { status: 503, statusText: 'Service Unavailable' });
 
     fixture.detectChanges();
@@ -132,8 +153,54 @@ describe('HomePage', () => {
     expect(fixture.nativeElement.textContent).toContain('Não foi possível carregar o feed.');
     expect(fixture.componentInstance.carregando).toBeFalse();
     expect(fixture.componentInstance.erroFeed).toBe('Não foi possível carregar o feed.');
+    expect(log).toHaveBeenCalledOnceWith('Erro ao buscar posts:', jasmine.objectContaining({status:503}));
     http.verify();
   });
+
+  it('falha de sugestões não bloqueia feed nem vira vazio e pode ser recuperada', () => {
+    const fixture = TestBed.createComponent(HomePage);
+    fixture.detectChanges();
+    const http = TestBed.inject(HttpTestingController);
+    http.expectOne('http://localhost:8080/auth/session').flush({id: 1, role: 'estudantes'});
+    http.expectOne('http://localhost:8080/posts').flush([]);
+    http.expectOne('http://localhost:8080/perfil').flush([]);
+    http.expectOne('http://localhost:8080/perfil/sugestoes').flush({}, {status: 500, statusText: 'Error'});
+    fixture.detectChanges();
+    expect(fixture.componentInstance.erroFeed).toBeNull();
+    expect(fixture.nativeElement.textContent).toContain('Não foi possível carregar sugestões.');
+    expect(fixture.nativeElement.textContent).not.toContain('Nenhuma sugestão disponível');
+    fixture.componentInstance.buscarSugestoes();
+    http.expectOne('http://localhost:8080/perfil/sugestoes').flush([]);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Nenhuma sugestão disponível');
+    http.verify();
+  });
+
+  it('consulta de perfis pendurada libera o feed em 15 s e recupera por leitura', fakeAsync(() => {
+    const log = spyOn(console, 'error').and.callThrough();
+    const fixture = TestBed.createComponent(HomePage);
+    fixture.detectChanges();
+    const http = TestBed.inject(HttpTestingController);
+    http.expectOne('http://localhost:8080/auth/session').flush({id: 1, role: 'estudantes'});
+    http.expectOne('http://localhost:8080/posts').flush([]);
+    http.expectOne('http://localhost:8080/perfil/sugestoes').flush([]);
+    const pendurada = http.expectOne('http://localhost:8080/perfil');
+    tick(14999);
+    expect(fixture.componentInstance.carregando).toBeTrue();
+    tick(1);
+    expect(pendurada.cancelled).toBeTrue();
+    expect(log).toHaveBeenCalledOnceWith('Erro ao buscar posts:', jasmine.objectContaining({name:'TimeoutError'}));
+    expect(fixture.componentInstance.carregando).toBeFalse();
+    expect(fixture.componentInstance.erroFeed).toBeTruthy();
+    fixture.componentInstance.buscarPosts();
+    http.expectOne('http://localhost:8080/auth/session').flush({id: 1, role: 'estudantes'});
+    http.expectOne('http://localhost:8080/posts').flush([]);
+    http.expectOne('http://localhost:8080/perfil').flush([]);
+    http.expectOne('http://localhost:8080/perfil/sugestoes').flush([]);
+    expect(fixture.componentInstance.erroFeed).toBeNull();
+    http.expectNone(req => req.method !== 'GET');
+    http.verify();
+  }));
 
   // Sessão estudante conta 1 (perfil 42) e mentora conta 1 (perfil 7): mesmo número de conta, pessoas diferentes.
   for (const ordem of ['mentora listada primeiro', 'perfil próprio listado primeiro']) {
@@ -154,6 +221,7 @@ describe('HomePage', () => {
       ]);
     http.match(req => req.url.endsWith('/interacoes')).forEach(req => req.flush({ likesCount: 0, commentsCount: 0, curtidoUsuario: false }));
       http.expectOne('http://localhost:8080/perfil').flush(perfis);
+      http.expectOne('http://localhost:8080/perfil/sugestoes').flush([mentora]);
       fixture.detectChanges();
       const page = fixture.componentInstance;
 
@@ -192,7 +260,7 @@ describe('HomePage', () => {
 
     for (const request of http.match(() => true)) {
       if (request.request.url.endsWith('/auth/session')) {
-        request.flush(null, { status: 401, statusText: 'Unauthorized' });
+        request.flush({id:1,role:'estudantes'});
       } else if (request.request.url.endsWith('/posts')) {
         request.flush([{ id: 1, autorId: 1, conteudo: 'Teste', dataCriacao: Date.now() }]);
       } else {
@@ -224,8 +292,10 @@ describe('HomePage', () => {
       const sessaoReq = http.expectOne(`${API}auth/session`);
       if (sessao) sessaoReq.flush(sessao);
       else sessaoReq.flush(null, { status: 401, statusText: 'Unauthorized' });
-      http.expectOne(`${API}posts`).flush([]);
-      http.expectOne(`${API}perfil`).flush(perfis);
+      const posts = http.expectOne(`${API}posts`), perfisReq = http.expectOne(`${API}perfil`);
+      if (!posts.cancelled) posts.flush([]);
+      if (!perfisReq.cancelled) perfisReq.flush(perfis);
+      http.expectOne(`${API}perfil/sugestoes`).flush(sessao ? perfis.filter((p: any) => p.id !== 42) : []);
       fixture.detectChanges();
       const el: HTMLElement = fixture.nativeElement;
       const item = (indice: number) => el.querySelectorAll<HTMLElement>('.sidebar-item')[indice];
@@ -238,7 +308,7 @@ describe('HomePage', () => {
     it('carrega o status real de cada pessoa pelo ID de perfil e mostra nome, foto ou iniciais', () => {
       const { fixture, http, item, seguir } = iniciar(SESSAO);
       expect(seguir(0).getAttribute('aria-busy')).toBe('true');
-      http.expectOne(`${API}perfil/7/seguindo`).flush({ seguindo: true });
+      http.expectOne(`${API}perfil/7/seguindo`).flush({ seguindo: false });
       http.expectOne(`${API}perfil/9/seguindo`).flush({ seguindo: false });
       fixture.detectChanges();
 
@@ -246,11 +316,23 @@ describe('HomePage', () => {
       expect(item(0).querySelector('img')?.getAttribute('src')).toBe('https://cdn.exemplo/m.png');
       expect(item(1).querySelector('img')).toBeNull();
       expect(item(1).querySelector('.avatar-initials')?.textContent?.trim()).toBe('O');
-      expect(seguir(0).textContent).toContain('Seguindo');
+      expect(seguir(0).textContent).toContain('Seguir');
       expect(seguir(1).textContent).toContain('Seguir');
       expect(seguir(1).textContent).toContain('outra');
       expect(seguir(1).getAttribute('aria-busy')).toBeNull();
       http.verify();
+    });
+
+    it('B15 consulta candidato que entra após remoção e ignora resposta de geração anterior', () => {
+      const {page,http} = iniciar(SESSAO, [MENTORA, OUTRA, {id:10,id_estudante:10}, {id:11,id_estudante:11}]);
+      http.expectOne(`${API}perfil/7/seguindo`).flush({seguindo:true});
+      http.expectOne(`${API}perfil/11/seguindo`).flush({seguindo:false});
+      http.expectOne(`${API}perfil/9/seguindo`).flush({seguindo:false});
+      const antiga = http.expectOne(`${API}perfil/10/seguindo`);
+      page.buscarSugestoes(); http.expectOne(`${API}perfil/sugestoes`).flush([MENTORA]);
+      http.expectOne(`${API}perfil/7/seguindo`).flush({seguindo:false});
+      antiga.flush({seguindo:true}); expect(page.sugestoes.length).toBe(1);
+      expect(page.sugestoes[0].perfilId).toBe(7); http.verify();
     });
 
     it('troca foto quebrada por iniciais', () => {
@@ -285,7 +367,8 @@ describe('HomePage', () => {
       http.expectOne(`${API}perfil/7/seguindo`).flush({ seguindo: true });
       fixture.detectChanges();
 
-      expect(seguir(0).textContent).toContain('Seguindo');
+      expect(page.sugestoes.some(p => p.perfilId === 7)).toBeFalse();
+      expect(seguir(0).textContent).toContain('outra');
       expect(seguir(0).getAttribute('aria-busy')).toBeNull();
       expect(page.anuncioSeguimento).toBe('Você está seguindo mentora1.');
       expect(router.navigate).not.toHaveBeenCalled(); // botão independente do card
@@ -294,8 +377,9 @@ describe('HomePage', () => {
     });
 
     it('deixa de seguir com DELETE e respeita o status relido do servidor', () => {
-      const { fixture, http, seguir } = iniciar(SESSAO, [MENTORA]);
-      http.expectOne(`${API}perfil/7/seguindo`).flush({ seguindo: true });
+      const { fixture, page, http, seguir } = iniciar(SESSAO, [MENTORA]);
+      http.expectOne(`${API}perfil/7/seguindo`).flush({ seguindo: false });
+      page.sugestoes[0].seguindo = true;
       fixture.detectChanges();
 
       seguir(0).click();
@@ -319,7 +403,7 @@ describe('HomePage', () => {
       fixture.detectChanges();
 
       const erro = item(0).querySelector('[role="alert"]');
-      expect(erro?.textContent).toContain('Não foi possível seguir mentora1');
+      expect(erro?.textContent).toContain('Alteração não confirmada');
       expect(seguir(0).getAttribute('aria-describedby')).toBe(erro?.id ?? '');
       expect(seguir(0).textContent).not.toContain('Seguindo');
       expect(page.anuncioSeguimento).toBe('');
@@ -353,7 +437,8 @@ describe('HomePage', () => {
 
     it('DELETE confirmado + read-back 503: novo clique só consulta GET, nunca volta a seguir', () => {
       const { fixture, page, http, item, seguir } = iniciar(SESSAO, [MENTORA]);
-      http.expectOne(`${API}perfil/7/seguindo`).flush({ seguindo: true });
+      http.expectOne(`${API}perfil/7/seguindo`).flush({ seguindo: false });
+      page.sugestoes[0].seguindo = true;
       fixture.detectChanges();
 
       seguir(0).click();
@@ -406,8 +491,8 @@ describe('HomePage', () => {
       seguir(0).click();
       http.expectOne(`${API}perfil/7/seguindo`).flush({ seguindo: true });
       fixture.detectChanges();
-      expect(seguir(0).textContent).toContain('Seguindo');
-      expect(item(0).querySelector('[role="alert"]')).toBeNull();
+      expect(fixture.componentInstance.sugestoes.length).toBe(0);
+      expect(item(0)).toBeUndefined();
       http.expectNone(req => req.url.endsWith('/seguir'));
       http.verify();
     });
@@ -421,9 +506,10 @@ describe('HomePage', () => {
       http.expectOne(`${API}auth/session`).flush(SESSAO);
       http.expectOne(`${API}posts`).flush([]);
       http.expectOne(`${API}perfil`).flush([MENTORA]);
-      http.expectOne(`${API}perfil/7/seguindo`).flush({ seguindo: true });
+      http.expectOne(`${API}perfil/sugestoes`).flush([]);
+      http.expectNone(`${API}perfil/7/seguindo`);
       fixture.detectChanges();
-      expect(seguir(0).textContent).toContain('Seguindo');
+      expect(page.sugestoes.length).toBe(0);
       http.verify();
     });
 
@@ -443,11 +529,61 @@ describe('HomePage', () => {
     });
 
     it('sem sessão não mostra Seguir nem consulta status', () => {
+      const log = spyOn(console, 'error').and.callThrough();
       const { el, http } = iniciar(null);
-      expect(el.querySelectorAll('.sidebar-item').length).toBe(3);
+      expect(log).toHaveBeenCalledOnceWith('Erro ao buscar posts:', jasmine.objectContaining({status:401}));
+      expect(el.querySelectorAll('.sidebar-item').length).toBe(0);
       expect(el.querySelector('.btn-follow')).toBeNull();
       http.expectNone(req => req.url.endsWith('/seguindo'));
       http.verify();
     });
   });
+  for (const falhaAntiga of [false, true]) {
+    it(`descarta leitura obsoleta de posts (erro=${falhaAntiga})`, () => {
+      const page = TestBed.createComponent(HomePage).componentInstance;
+      const antigo = new Subject<any[]>();
+      const atual = new Subject<any[]>();
+      spyOn(TestBed.inject(PostsService), 'getPosts').and.returnValues(antigo, atual);
+      spyOn(TestBed.inject(PerfilService), 'getPerfis').and.returnValue(of([]));
+      spyOn(TestBed.inject(AuthService), 'sessao').and.returnValue(of({id: 1, role: 'estudantes'}));
+      spyOn(page, 'buscarSugestoes');
+
+      page.buscarPosts(); page.buscarPosts();
+      atual.next([{id: 'novo', autorId: 42, conteudo: 'Confirmado'}]); atual.complete();
+      if (falhaAntiga) antigo.error(new Error('GET antigo'));
+      else { antigo.next([]); antigo.complete(); }
+      expect(page.posts.map(p => p.id)).toEqual(['novo']);
+      expect(page.erroFeed).toBeNull();
+    });
+  }
+
+  it('preserva interação confirmada durante recarga atrasada', async () => {
+    await TestBed.configureTestingModule({imports: [HomePage], providers: [provideIonicAngular({animated: false}), provideHttpClient(), provideHttpClientTesting(), provideRouter([])]}).compileComponents();
+    const page = TestBed.createComponent(HomePage).componentInstance;
+    const leitura = new Subject<any[]>();
+    spyOn(TestBed.inject(PostsService), 'getPosts').and.returnValue(leitura);
+    spyOn(TestBed.inject(PerfilService), 'getPerfis').and.returnValue(of([]));
+    spyOn(TestBed.inject(AuthService), 'sessao').and.returnValue(of({id: 1, role: 'estudantes'}));
+    spyOn(page, 'buscarSugestoes');
+
+    page.posts = [{id: 'p1', likesCount: 0}];
+    page.buscarPosts();
+    page.atualizarInteracoes(new CustomEvent('hipatec-post-updated', {detail: {id: 'p1', likesCount: 1, commentsCount: 2, curtidoUsuario: true}}));
+    leitura.next([{id: 'p1', likesCount: 0, commentsCount: 0}]); leitura.complete();
+    expect(page.posts[0].likesCount).toBe(1);
+    expect(page.posts[0].commentsCount).toBe(2);
+  });
+
+  it('usa identidade e avatar atuais no post e original republicado', async () => {
+    await TestBed.configureTestingModule({imports: [HomePage], providers: [provideIonicAngular({animated: false}), provideHttpClient(), provideHttpClientTesting(), provideRouter([])]}).compileComponents();
+    const page = TestBed.createComponent(HomePage).componentInstance;
+    const perfis = [{id: 7, id_mentora: 1, nome: 'Mentora atual', pfp: 'atual'}, {id: 42, id_estudante: 1, nome: 'Estudante'}];
+    const post = (page as any).mapPost({id: 'r1', autorId: 42, repostOriginal: {id: 'p7', autorId: 7, autorFoto: 'antiga', autor: 'nome antigo'}}, perfis);
+    expect(post.autor).toBe('Estudante');
+    expect(post.autorRole).toBe('estudantes');
+    expect(post.repostOriginal.avatar).toBe('atual');
+    expect(post.repostOriginal.autor).toBe('Mentora atual');
+    expect(post.repostOriginal.autorRole).toBe('mentoras');
+  });
+
 });

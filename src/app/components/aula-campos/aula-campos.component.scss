@@ -1,0 +1,15 @@
+:host { display: block; }
+label { display: block; margin-block: var(--hipatec-space-4); }
+input, textarea, select { display: block; width: 100%; min-width: 0; padding: 12px; margin-top: 6px; border: 1px solid var(--hipatec-color-text-muted); border-radius: var(--hipatec-radius-sm); background: var(--hipatec-color-surface); color: var(--hipatec-color-text); font: inherit; }
+textarea { min-height: 130px; resize: vertical; }
+.nota { color: var(--hipatec-color-text-muted); }
+.legado { white-space: pre-wrap; }
+:focus-visible { outline: var(--hipatec-focus-width) solid var(--hipatec-focus-ring); outline-offset: var(--hipatec-focus-offset); }
+
+button, input[type=file], select { min-height: 44px; }
+button { margin: .25rem; }
+video { display: block; width: 100%; max-height: 260px; }
+section { overflow-wrap: anywhere; }
+:focus-visible { outline: 3px solid var(--hipatec-color-primary, #6b3fa0); outline-offset: 3px; }
+
+iframe { display: block; width: 100%; height: 300px; border: 1px solid var(--hipatec-color-border); }

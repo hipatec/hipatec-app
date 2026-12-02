@@ -136,6 +136,12 @@ h1 {
 }
 
 .vaga-description {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
   max-width: 720px;
   margin-bottom: 14px;
   color: #615775;
@@ -168,6 +174,8 @@ h1 {
 
 .vaga-actions { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 16px; }
 .details-link {
+  min-height: max(44px, var(--hipatec-target-min));
+  min-width: 44px;
   padding: 0;
   border: 0;
   background: transparent;
@@ -179,6 +187,8 @@ h1 {
 }
 
 .apply-button {
+  min-height: 44px;
+  text-decoration: none;
   display: inline-flex;
   align-items: center;
   gap: 7px;
@@ -239,10 +249,18 @@ h1 {
 
   ion-searchbar {
     --background: #faf8fd;
+    --border-radius: 0;
     --box-shadow: none;
-    --border-radius: 6px;
-    border: 1px solid #ded6eb;
+    --color: #472b7a;
+    --icon-color: #666666;
+    --clear-button-color: #666666;
+    --placeholder-color: #6b6b6b;
+    --placeholder-opacity: 1;
     padding: 0;
+    border: 1px solid #ded6eb;
+    border-radius: 0;
+
+    &:focus-within { outline: 2px solid #7b59b8; outline-offset: 2px; }
   }
 
   select {
@@ -308,3 +326,44 @@ h1 {
   .results-heading { align-items: flex-start; flex-direction: column; }
   .mobile-filter-button { margin: -4px 0 0; }
 }
+
+ion-modal.vaga-detalhe-modal {
+  --width: min(600px, calc(100vw - 24px));
+  --height: auto;
+  --max-height: min(760px, calc(100dvh - 32px));
+}
+
+ion-modal.vaga-detalhe-modal app-modal-shell { max-height: min(760px, calc(100dvh - 32px)); }
+
+.vaga-detalhe {
+  overflow-wrap: anywhere;
+  color: var(--hipatec-color-text);
+  line-height: 1.5;
+
+  h3 { color: var(--hipatec-color-brand); font-size: 16px; margin-bottom: 8px; }
+  p { margin-bottom: 16px; }
+}
+
+.vaga-detalhe-metadados {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin: 0 0 20px;
+
+  div { min-width: 0; }
+  dt { display: flex; align-items: center; gap: 8px; color: var(--hipatec-color-text-muted); font-size: 13px; }
+  ion-icon { flex-shrink: 0; font-size: 18px; }
+  dd { margin: 6px 0 0; }
+}
+
+.vaga-detalhe-descricao { white-space: pre-line; }
+.vaga-detalhe-candidatura { border-top: 1px solid var(--hipatec-color-border); padding-top: 16px; }
+@media (max-width: 480px) {
+  .vaga-detalhe-metadados { grid-template-columns: 1fr; }
+}
+
+// Alvos apenas no detalhe da vaga; lista, filtros e cabeçalho preservados.
+.vaga-detalhe-modal [modalFooter] { min-height: 44px; }
+.vaga-detalhe-candidatura a { display: inline-flex; align-items: center; min-height: 44px; padding-block: 8px; }
+
+.vaga-inscrever { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; text-decoration: none; }

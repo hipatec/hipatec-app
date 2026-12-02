@@ -12,6 +12,8 @@ describe('Apresentação pública', () => {
     const fixture = TestBed.createComponent(ApresentacaoPage);
     fixture.detectChanges();
     const element: HTMLElement = fixture.nativeElement;
+    const feed = Array.from(element.querySelectorAll('a')).find(a => a.textContent?.includes('Conhecer o feed'));
+    expect(feed?.getAttribute('href')).toBe('/login?retorno=%2Fhome');
     const header = element.querySelector('.public-header')!;
     const login = header.querySelector<HTMLAnchorElement>('.header-login')!;
 

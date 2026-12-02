@@ -1,9 +1,32 @@
 <ion-content>
-<app-feedback-notice [mensagem]="aviso" />
-  <main class="admin-shell">
-    <p class="eyebrow">ADMINISTRAÇÃO</p><h1>Perfis de mentoras</h1><p class="subtitle">Analise solicitações e gerencie os perfis autorizados.</p>
-    <section class="admin-summary"><strong>{{ solicitacoes.length }}</strong><span>solicitações pendentes</span></section>
-    <div class="request-list" *ngIf="solicitacoes.length > 0"><article class="request-card" *ngFor="let pessoa of solicitacoes"><div class="avatar"></div><div><h2>{{ pessoa.nome }}</h2><p>{{ pessoa.email }} · {{ pessoa.area }}</p><small>Solicitado em {{ pessoa.data }}</small></div><div class="request-actions"><button class="approve" (click)="autorizar(pessoa)">Autorizar</button><button class="reject" (click)="recusar(pessoa)">Recusar</button></div></article></div>
-    <p class="feed-state" *ngIf="solicitacoes.length === 0">Nenhuma solicitação pendente.</p>
+  <main class="admin-shell admin-review">
+    <app-admin-page-header [titulo]="secao.titulo" [descricao]="secao.descricao" [carregando]="carregando" (atualizar)="carregar()" />
+    <p class="feed-state" *ngIf="carregando" role="status">Carregando…</p>
+    <div class="feed-state" *ngIf="erroCarga && !carregando" role="alert"><p>{{ erroCarga }}</p><button type="button" class="secundario" (click)="carregar()">Tentar novamente</button></div>
+
+    <section aria-label="Cadastros de mentoras">
+      <p class="feed-state" *ngIf="mentoras.length === 0 && !erroCarga && !carregando">Nenhum cadastro de mentora.</p>
+      <div class="request-list">
+        <article class="request-card" *ngFor="let m of mentoras" [attr.data-situacao]="m.situacao">
+          <div class="request-body">
+            <h2>{{ m.nome }}</h2>
+            <p class="request-meta">{{ m.email }}</p>
+            <p class="request-meta request-status">Situação: <strong class="situacao" [attr.data-s]="m.situacao">{{ m.situacao | titlecase }}</strong></p>
+            <p class="request-meta request-date" *ngIf="m.dataCadastro as cadastro; else cadastroAusente">Cadastro em <time [attr.datetime]="cadastro">{{ cadastro | date:'dd/MM/yyyy HH:mm' }}</time></p>
+            <ng-template #cadastroAusente><p class="request-meta request-date">Data de cadastro não registrada</p></ng-template>
+            <small *ngIf="m.historico[0] as ultima">Última decisão: {{ ultima.acao | lowercase }} em {{ ultima.em | date:'dd/MM/yyyy HH:mm' }}<ng-container *ngIf="ultima.motivo"> — “{{ ultima.motivo }}”</ng-container></small>
+            <ng-container *ngIf="decisoes[m.id] as decisao">
+            <label class="motivo" [for]="'motivo-m' + m.id">Motivo <span>(obrigatório para recusar ou revogar)</span></label>
+            <textarea [id]="'motivo-m' + m.id" rows="2" maxlength="500" required [attr.aria-invalid]="erros['m' + m.id] ? true : null" [(ngModel)]="textos['m' + m.id]" [attr.aria-describedby]="erros['m' + m.id] ? 'erro-m' + m.id : null"></textarea>
+            <div class="request-actions"><button type="button" class="secundario" [disabled]="enviando['m' + m.id]" (click)="cancelarDecisao(m)">Cancelar decisão</button><button type="button" class="reject" [disabled]="enviando['m' + m.id] || carregando" (click)="decidir(m, decisao)">Confirmar {{ rotulo(decisao) | lowercase }}</button></div>
+            </ng-container>
+            <p [id]="'erro-m' + m.id" class="hipatec-state-error" role="alert" *ngIf="erros['m' + m.id]">{{ erros['m' + m.id] }}</p>
+          </div>
+          <div class="request-actions" *ngIf="!decisoes[m.id]">
+            <button type="button" *ngFor="let acao of acoes(m)" [id]="'acao-m' + m.id + '-' + acao" [class.approve]="acao === 'APROVAR'" [class.reject]="acao !== 'APROVAR'" [disabled]="enviando['m' + m.id] || carregando" (click)="prepararDecisao(m, acao)">{{ enviando['m' + m.id] ? 'Enviando decisão…' : rotulo(acao) }}</button>
+          </div>
+        </article>
+      </div>
+    </section>
   </main>
 </ion-content>

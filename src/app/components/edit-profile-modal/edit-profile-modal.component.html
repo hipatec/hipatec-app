@@ -1,46 +1,64 @@
 <ion-modal [isOpen]="show" [canDismiss]="canDismiss" cssClass="hipatec-modal" (didDismiss)="descartado()">
   <ng-template>
     <app-modal-shell appContentModalFocus titulo="Editar perfil" (fechar)="closeModal()">
-    <div class="modal-body-preview"><app-feedback-notice [mensagem]="erro" [erro]="true" />
-      
-      <div class="preview-banner">
-        <img *ngIf="previewBackground" [src]="previewBackground" (error)="previewBackground = null" alt="Capa" class="banner-img" />
-        
-        <label class="upload-overlay" for="bg-upload">
-          <span class="upload-icon">Alterar capa</span>
-        </label>
-        <input id="bg-upload" type="file" accept="image/png,image/jpeg" (change)="onBackgroundSelected($event)" [disabled]="saving" />
+      <!-- Erro do salvamento e erro da imagem escolhida agora são independentes: um não esconde o outro. -->
+      <p *ngIf="erro" class="aviso hipatec-state-error" role="alert">{{ erro }}</p>
+      <p *ngIf="erroImagem" class="aviso aviso-imagem hipatec-state-error" role="alert">{{ erroImagem }}</p>
+
+      <!-- Capa e foto são os próprios controles de troca; o campo de arquivo nativo fica oculto e é aberto pelo botão. -->
+      <div class="perfil-imagens">
+        <button type="button" class="trocar-imagem trocar-capa" [disabled]="saving" (click)="capaInput.click()"
+          [attr.aria-label]="selectedBackgroundFile ? 'Trocar a nova imagem de capa escolhida' : 'Trocar imagem de capa'">
+          <img [src]="previewBackground || 'assets/header_perfil.png'" alt="" (error)="imagemFalhou('background')" />
+          <span class="camera" aria-hidden="true"><ion-icon name="camera-outline"></ion-icon></span>
+        </button>
+        <input #capaInput class="arquivo-oculto" type="file" accept="image/png,image/jpeg" tabindex="-1" aria-hidden="true"
+          (change)="selecionarImagem('background', capaInput)" />
+
+        <button type="button" class="trocar-imagem trocar-foto" [disabled]="saving" (click)="fotoInput.click()"
+          [attr.aria-label]="selectedPfpFile ? 'Trocar a nova foto de perfil escolhida' : 'Trocar foto de perfil'">
+          <img *ngIf="previewPfp; else iniciais" [src]="previewPfp" alt="" (error)="imagemFalhou('pfp')" />
+          <ng-template #iniciais><app-avatar class="foto-iniciais" [nome]="editModel.nome || perfil?.nome" /></ng-template>
+          <span class="camera" aria-hidden="true"><ion-icon name="camera-outline"></ion-icon></span>
+        </button>
+        <input #fotoInput class="arquivo-oculto" type="file" accept="image/png,image/jpeg" tabindex="-1" aria-hidden="true"
+          (change)="selecionarImagem('pfp', fotoInput)" />
       </div>
 
-      <div class="preview-avatar-section">
-        <div class="preview-avatar">
-          <img *ngIf="previewPfp" [src]="previewPfp" (error)="previewPfp = null" alt="Perfil" class="avatar-img" />
-          
-          <label class="upload-overlay-circle" for="pfp-upload">
-            <span class="upload-icon-circle">Alterar foto</span>
-          </label>
-          <input id="pfp-upload" type="file" accept="image/png,image/jpeg" (change)="onPfpSelected($event)" [disabled]="saving" />
+      <div class="imagens-escolhidas" aria-live="polite">
+        <p *ngIf="selectedPfpFile" class="imagem-escolhida">
+          <span>Nova foto escolhida: será enviada ao salvar.</span>
+          <button type="button" class="desfazer" [disabled]="saving" (click)="desfazerImagem('pfp')">Manter foto atual</button>
+        </p>
+        <p *ngIf="selectedBackgroundFile" class="imagem-escolhida">
+          <span>Nova capa escolhida: será enviada ao salvar.</span>
+          <button type="button" class="desfazer" [disabled]="saving" (click)="desfazerImagem('background')">Manter capa atual</button>
+        </p>
+      </div>
+
+      <div class="content-form">
+        <div class="field">
+          <label for="perfil-nome">Nome de exibição</label>
+          <input id="perfil-nome" [disabled]="saving" type="text" maxlength="100" [(ngModel)]="editModel.nome" />
+        </div>
+
+        <div class="field">
+          <label for="perfil-usuario">Usuário</label>
+          <div class="input-username-row">
+            <span class="arroba" aria-hidden="true">@</span>
+            <input id="perfil-usuario" [disabled]="saving" type="text" maxlength="100" [(ngModel)]="editModel.usuario" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="perfil-bio">Biografia</label>
+          <textarea id="perfil-bio" [disabled]="saving" rows="3" placeholder="Conte um pouco sobre você" maxlength="255" [(ngModel)]="editModel.biografia"></textarea>
         </div>
       </div>
 
-      <div class="preview-info-section">
-        <label for="perfil-nome">Nome de exibição</label>
-        <input id="perfil-nome" [disabled]="saving" type="text" class="input-name" placeholder="Nome de exibição" maxlength="100" [(ngModel)]="editModel.nome" />
-        
-        <label for="perfil-usuario">Usuário</label>
-        <div class="input-username-row">
-          <span class="arroba">@</span>
-          <input id="perfil-usuario" [disabled]="saving" type="text" class="input-username" placeholder="usuario" maxlength="100" [(ngModel)]="editModel.usuario" />
-        </div>
-        
-        <label for="perfil-bio">Biografia</label>
-        <textarea id="perfil-bio" [disabled]="saving" class="input-bio" rows="3" placeholder="Adicione uma biografia..." maxlength="255" [(ngModel)]="editModel.biografia"></textarea>
-      </div>
-
-</div>
       <div modalFooter class="content-actions">
         <button type="button" class="hipatec-btn-secondary" [disabled]="saving" (click)="closeModal()">Cancelar</button>
-        <button type="button" class="btn-save hipatec-btn-primary" [disabled]="saving" (click)="saveProfile()">{{ saving ? 'Salvando…' : 'Salvar' }}</button>
+        <button type="button" class="btn-save hipatec-btn-primary" [disabled]="saving || preparando" (click)="saveProfile()">{{ saving ? 'Salvando…' : preparando ? 'Preparando imagem…' : 'Salvar' }}</button>
       </div>
     </app-modal-shell>
   </ng-template>

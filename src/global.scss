@@ -46,6 +46,7 @@
 }
 
 .hipatec-btn-primary,
+.hipatec-btn-danger,
 .hipatec-btn-secondary {
   align-items: center;
   border-radius: var(--hipatec-radius-pill);
@@ -77,6 +78,14 @@
   &:hover:not(:disabled) { background: var(--hipatec-color-surface-soft); border-color: #bca9cb; }
 }
 
+.hipatec-btn-danger {
+  background: var(--hipatec-color-danger);
+  border: 1px solid var(--hipatec-color-danger);
+  color: var(--hipatec-color-surface);
+  &:hover:not(:disabled) { background: var(--hipatec-color-danger-soft); color: var(--hipatec-color-danger); }
+}
+
+.hipatec-btn-danger:disabled,
 .hipatec-btn-primary:disabled,
 .hipatec-btn-secondary:disabled {
   cursor: not-allowed;
@@ -161,7 +170,7 @@
   min-height: var(--hipatec-target-min);
   padding: 6px 12px;
 
-  &:hover { text-decoration: underline; }
+  &:hover { text-decoration: none; }
 }
 
 .create-post-button {
@@ -179,7 +188,7 @@
   height: 56px;
   justify-content: center;
   line-height: 1;
-  padding: 0 0 4px;
+  padding: 0;
   position: fixed;
   right: 24px;
   width: 56px;
@@ -273,4 +282,32 @@ ion-alert.hipatec-confirmacao {
   .alert-title, .alert-message { color: var(--hipatec-color-text); }
   .alert-button { color: var(--hipatec-color-brand); min-height: 44px; }
   .alert-button-role-destructive { color: var(--hipatec-color-danger); }
+}
+
+/* Destinos de leitura não são controles: mantêm foco e anúncio sem moldura. */
+.hipatec-reading-focus[tabindex="-1"]:focus { outline: none; box-shadow: none; }
+/* Delimitado aos compositores: foco de teclado fica na linha de escrita. */
+textarea.hipatec-composer:focus { outline: none; box-shadow: none; }
+textarea.hipatec-composer.hipatec-composer-keyboard:focus { box-shadow: 0 2px 0 var(--hipatec-focus-ring); }
+
+@media (forced-colors: active) {
+  textarea.hipatec-composer.hipatec-composer-keyboard:focus { outline: 2px solid Highlight; outline-offset: 2px; box-shadow: none; }
+}
+
+/* Opt-in dos detalhes de evento/mentoria: mesma geometria aprovada, sem afetar compositores. */
+ion-modal.hipatec-modal-detalhes {
+  --height: auto;
+  --max-height: calc(100dvh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  .ion-page { position: relative; height: auto; contain: content; max-height: var(--max-height); }
+  app-modal-shell { flex: 0 1 auto; max-height: var(--max-height); }
+  .modal-body { flex: 0 1 auto; min-height: 0; }
+  .modal-footer { display: none; }
+}
+
+/* Pedido visual: links sem sublinhado, inclusive estados de interação.
+   Não altera u/spans autorais nem o foco visível dos controles. */
+a, a:hover, a:visited, a:active, a:focus-visible { text-decoration: none; }
+ion-alert.hipatec-confirmacao .alert-button-group {
+  justify-content: flex-end;
+  flex-wrap: wrap;
 }

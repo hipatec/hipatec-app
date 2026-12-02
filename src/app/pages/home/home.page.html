@@ -21,8 +21,8 @@
               Nenhuma publicação ainda.
             </div>
 
-            <div class="post-card" *ngFor="let post of posts" role="article" tabindex="0" (click)="abrirPublicacao(post, $event)" (keydown.enter)="abrirPublicacao(post, $event)">
-              <app-post-author-header class="post-header" [autor]="post.autor" [avatar]="post.avatar" [tempo]="post.tempo" (autorClick)="abrirPerfil(post)">
+            <div class="post-card" [appListaPosicao]="'post-' + post.id" *ngFor="let post of posts" role="article" tabindex="0" (click)="abrirPublicacao(post, $event)" (keydown.enter)="abrirPublicacao(post, $event)">
+              <app-post-author-header class="post-header" [menu]="sessaoAutenticada" [autor]="post.autor" [avatar]="post.avatar" [tempo]="post.tempo" (autorClick)="abrirPerfil(post)">
                 <button type="button" role="menuitem" class="hipatec-menu-item" *ngIf="canEditPost(post)" (click)="editarPost(post)">
                   <ion-icon name="pencil" aria-hidden="true"></ion-icon>
                   <span>Editar publicação</span>
@@ -31,7 +31,7 @@
                   <ion-icon name="trash" aria-hidden="true"></ion-icon>
                   <span>Excluir publicação</span>
                 </button>
-                <button type="button" role="menuitem" class="hipatec-menu-item" (click)="abrirDenuncia(post)">
+                <button type="button" role="menuitem" class="hipatec-menu-item" *ngIf="sessaoAutenticada" (click)="abrirDenuncia(post)">
                   <ion-icon name="flag-outline" aria-hidden="true"></ion-icon>
                   <span>Denunciar publicação</span>
                 </button>
@@ -42,7 +42,7 @@
               </div>
 
               <p *ngIf="post.erroInteracao" role="alert" class="hipatec-state-error">{{ post.erroInteracao }}</p>
-          <app-post-actions [post]="post" (recuperar)="recuperarInteracoes(post)"
+          <app-post-actions [post]="post" [autenticado]="sessaoAutenticada" (recuperar)="recuperarInteracoes(post)"
                 (curtir)="toggleCurtida(post)"
                 (comentar)="abrirModalComentario(post)"
                 (repostar)="repostar(post)"
@@ -85,7 +85,10 @@
             </div>
           </div>
           <div class="sidebar-card hipatec-state" *ngIf="sugestoesExibidas.length === 0">
-            Sugestões de pessoas aparecerão quando essa função estiver conectada à API.
+            <span *ngIf="carregandoSugestoes" role="status">Carregando sugestões...</span>
+            <span *ngIf="erroSugestoes" role="alert">{{ erroSugestoes }}</span>
+            <button *ngIf="erroSugestoes" type="button" (click)="buscarSugestoes()">Tentar novamente</button>
+            <span *ngIf="!carregandoSugestoes && !erroSugestoes">Nenhuma sugestão disponível no momento.</span>
           </div>
         </aside>
 
@@ -93,5 +96,5 @@
 
     </div>
   </div>
-  <button type="button" class="create-post-button home-create-post" aria-label="Criar publicação" (click)="abrirModalPost()">+</button>
+  <button *ngIf="sessaoAutenticada" type="button" class="create-post-button home-create-post" aria-label="Criar publicação" (click)="abrirModalPost()">+</button>
 </ion-content>

@@ -1,0 +1,22 @@
+@use '../../../theme/decision-actions' as decisions;
+@use '../../../theme/auth-accessibility' as auth;
+@include auth.scroll-page;
+.restricted-shell { flex: none; box-sizing: border-box; min-height: 100dvh; padding: 32px 16px; background: var(--hipatec-page-background); }
+.restricted-account { max-width: 36rem; margin: 0 auto; padding: 24px; background: var(--hipatec-color-surface); border-radius: 24px; color: var(--hipatec-color-text); }
+h1 { margin-top: 0; color: var(--hipatec-color-brand); }
+p { line-height: 1.5; }
+label { display: block; margin-top: 16px; }
+input { box-sizing: border-box; width: 100%; min-height: 44px; padding: 12px; border: 1px solid var(--hipatec-color-brand-soft); border-radius: var(--hipatec-radius-sm); }
+.actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 24px; }
+.actions button, .restricted-account > button { min-height: 44px; }
+.restricted-logo { display: block; width: 180px; max-width: 100%; height: auto; margin-top: 32px; }
+
+h1 { font-size: clamp(26px, 4vw, 32px); line-height: 1.2; text-wrap: balance; }
+.restriction-status { font-size: 18px; color: var(--hipatec-color-brand); }
+.restricted-danger { margin-top: 32px; padding-top: 24px; border-top: 1px solid var(--hipatec-color-border); }
+.restricted-danger h2 { margin: 0 0 16px; font-size: 18px; color: var(--hipatec-color-danger); }
+.delete-entry { min-height: 44px; color: var(--hipatec-color-danger); }
+
+form .actions { @include decisions.group; }
+
+.delete-entry { display: flex; margin-left: auto; max-width: 100%; white-space: normal; }

@@ -15,13 +15,7 @@ export function iniciais(nome: string | null | undefined): string {
   selector: 'app-avatar',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `
-    @if (src && !falhou) {
-      <img [src]="src" [alt]="alt" width="64" height="64" loading="lazy" decoding="async" (error)="falhou = true" />
-    } @else {
-      <span class="avatar-initials" [attr.role]="alt ? 'img' : null" [attr.aria-label]="alt || null" [attr.aria-hidden]="alt ? null : 'true'">{{ iniciais }}</span>
-    }
-  `,
+  templateUrl: './avatar.component.html',
   styleUrls: ['./avatar.component.scss']
 })
 export class AvatarComponent {
