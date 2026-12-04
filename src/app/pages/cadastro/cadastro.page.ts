@@ -98,7 +98,12 @@ export class CadastroPage {
     request.pipe(timeout(20000)).subscribe({
       next: () => {
         this.enviando = false;
-        this.senha = this.confirmacao = '';
+        // O Ionic pode manter esta página no outlet após navegar ao login.
+        this.tentou = false;
+        this.tocados = {};
+        this.role = 'estudantes';
+        this.nome = this.email = this.usuario = this.dataNascimento = this.senha = this.confirmacao = '';
+        this.passwordFields?.forEach(field => field.hide());
         this.router.navigate(['/login'], { queryParams: { cadastro: papelEnviado } });
       },
       error: err => {

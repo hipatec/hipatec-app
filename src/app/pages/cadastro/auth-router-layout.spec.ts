@@ -3,7 +3,9 @@ import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting, HttpTestingController } from '@angular/common/http/testing';
 import { provideRouter, Router } from '@angular/router';
-import { IonicModule } from '@ionic/angular';
+import { IonicModule, IonicRouteStrategy } from '@ionic/angular';
+import { RouteReuseStrategy } from '@angular/router';
+import { FeedbackService } from '../../services/feedback.service';
 import { CadastroPage } from './cadastro.page';
 import { LoginPage } from '../login/login.page';
 
@@ -11,6 +13,61 @@ import { LoginPage } from '../login/login.page';
 class AuthRouterFixtureComponent {}
 
 describe('Composição pública no ion-router-outlet real (HTTP simulado)', () => {
+  it('confirma o papel enviado no login e reabre o mesmo cadastro limpo pelo link', async () => {
+    await TestBed.configureTestingModule({
+      imports: [AuthRouterFixtureComponent, IonicModule.forRoot({ animated: false })],
+      providers: [provideHttpClient(), provideHttpClientTesting(),
+        { provide: RouteReuseStrategy, useClass: IonicRouteStrategy }, provideRouter([
+          { path: 'cadastro', component: CadastroPage }, { path: 'login', component: LoginPage }
+        ])]
+    }).compileComponents();
+    const fixture = TestBed.createComponent(AuthRouterFixtureComponent);
+    fixture.detectChanges();
+    const router = TestBed.inject(Router);
+    const http = TestBed.inject(HttpTestingController);
+    const outlet = fixture.nativeElement.querySelector('ion-router-outlet') as HTMLElement;
+    function entrou(selector: string) {
+      return new Promise<void>(resolve => {
+        const listener = (event: Event) => {
+          if ((event.target as HTMLElement).matches(selector)) {
+            outlet.removeEventListener('ionViewDidEnter', listener, true);
+            resolve();
+          }
+        };
+        outlet.addEventListener('ionViewDidEnter', listener, true);
+      });
+    }
+    const primeiraEntrada = entrou('app-cadastro');
+    await router.navigateByUrl('/cadastro');
+    await primeiraEntrada;
+    fixture.detectChanges(); await fixture.whenStable();
+    const cadastro = outlet.querySelector('app-cadastro')!;
+    cadastro.querySelector('ion-segment')!.dispatchEvent(new CustomEvent('ionChange', { detail: { value: 'mentoras' } }));
+    fixture.detectChanges();
+    const dados = ['Pessoa QA', '2000-06-01', 'teste@example.invalid', 'testeqa', 'fixture-senha', 'fixture-senha'];
+    Array.from(cadastro.querySelectorAll('input')).forEach((input, i) => {
+      input.value = dados[i]; input.dispatchEvent(new Event('input')); input.dispatchEvent(new Event('blur'));
+    });
+    fixture.detectChanges(); await fixture.whenStable();
+    cadastro.querySelector<HTMLButtonElement>('.btn-register')!.click();
+    const entradaLogin = entrou('app-login');
+    http.expectOne(r => r.method === 'POST' && r.url.endsWith('/mentoras')).flush({});
+    await entradaLogin;
+    fixture.detectChanges();
+    expect(router.url).toBe('/login?cadastro=mentoras');
+    expect(TestBed.inject(FeedbackService).avisos().find(a => a.tipo === 'sucesso')?.mensagem).toContain('aprovação');
+    const retornoCadastro = entrou('app-cadastro');
+    outlet.querySelector<HTMLAnchorElement>('app-login a[href="/cadastro"]')!.click();
+    await retornoCadastro;
+    fixture.detectChanges(); await fixture.whenStable();
+    expect(outlet.querySelector('app-cadastro')).toBe(cadastro);
+    expect(Array.from(cadastro.querySelectorAll('input')).every(input => input.value === '')).toBeTrue();
+    expect(cadastro.querySelector('[role="alert"]')).toBeNull();
+    expect(cadastro.querySelector('ion-segment')?.value).toBe('estudantes');
+    http.verify();
+    await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+    fixture.destroy();
+  });
   for (const route of ['cadastro', 'login']) {
     it(route + ': título, logo e rodapé alcançáveis no outlet 1366×650', async () => {
       await TestBed.configureTestingModule({

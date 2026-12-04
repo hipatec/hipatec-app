@@ -101,6 +101,26 @@ describe('CadastroPage', () => {
     fixture.destroy();
   });
 
+  it('limpa o formulário retido após sucesso sem anunciar senha ausente', async () => {
+    const { el, http, fixture } = preparar();
+    spyOn(TestBed.inject(Router), 'navigate').and.returnValue(new Promise(() => {}));
+    await fixture.whenStable();
+    for (const [id, v] of Object.entries(validos)) digitar(el, id, v);
+    fixture.detectChanges(); await fixture.whenStable();
+    el.querySelector<HTMLButtonElement>('.btn-register')!.click();
+    const req = http.expectOne(r => r.url.endsWith('/estudantes'));
+    expect(el.querySelector<HTMLInputElement>('#cadastro-nome')!.value).not.toBe('');
+    req.flush({});
+    fixture.detectChanges();
+    expect(el.querySelector('#cadastro-senha-erro')).toBeNull();
+    expect(el.querySelector('#cadastro-confirmacao-erro')).toBeNull();
+    await fixture.whenStable(); fixture.detectChanges();
+    for (const id of Object.keys(validos)) {
+      expect(el.querySelector<HTMLInputElement>('#' + id)!.value === '').withContext(id).toBeTrue();
+    }
+    fixture.destroy();
+  });
+
   it('mantém o formulário no lado estável, explica aprovação e distingue os olhos', async () => {
     const { c, el, fixture } = preparar();
     await fixture.whenStable(); fixture.detectChanges();
